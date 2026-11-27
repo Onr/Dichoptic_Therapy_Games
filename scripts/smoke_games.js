@@ -41,11 +41,9 @@ function mockCanvas(window) {
 
 function loadGame(file, { withCanvas } = { withCanvas: true }) {
   const gameHelpers = fs.readFileSync('src/utils/gameHelpers.js', 'utf8');
-  const fusionScoring = fs.readFileSync('src/utils/fusionScoring.js', 'utf8');
   const invadersEngine = fs.readFileSync('src/utils/invadersEngine.js', 'utf8');
   const html = fs.readFileSync(file, 'utf8')
     .replace('<script src="src/utils/gameHelpers.js"></script>', '<script>' + gameHelpers + '</scr' + 'ipt>')
-    .replace('<script src="src/utils/fusionScoring.js"></script>', '<script>' + fusionScoring + '</scr' + 'ipt>')
     .replace('<script src="src/utils/invadersEngine.js"></script>', '<script>' + invadersEngine + '</scr' + 'ipt>')
     // Drop external production utils; they are optional (window.X guards).
     .replace(/<script src="src\/[^"]+"><\/script>/g, '');
@@ -143,54 +141,6 @@ console.log('== Saccades (static_ball_game.html) ==');
   Object.defineProperty(w.document, 'hidden', { configurable: true, get: () => true });
   w.document.dispatchEvent(new w.Event('visibilitychange'));
   check('auto-pauses when hidden', g('isPaused') === true);
-  dom.window.close();
-}
-
-console.log('== Fusion Quest (fusion_quest.html) ==');
-{
-  const { dom, errors } = loadGame('fusion_quest.html');
-  const w = dom.window;
-  const d = w.document;
-  check('no script errors on init', errors.length === 0);
-  errors.forEach(e => console.log('   error:', e && e.message || e));
-  check('setup opens before play', d.getElementById('setupOverlay').hidden === false);
-  check('mobile setup reports ready', !d.getElementById('startButton').disabled && /Both visible/.test(d.getElementById('startButton').textContent));
-  d.getElementById('pre5').click();
-  check('comfort 5 disables session start', d.getElementById('startButton').disabled);
-  d.getElementById('pre0').click();
-  check('lower comfort re-enables session start', !d.getElementById('startButton').disabled);
-  d.getElementById('startButton').click();
-  check('guided tutorial opens', !d.getElementById('tutorialOverlay').hidden && /Step 1/.test(d.getElementById('tutorialProgress').textContent));
-  d.getElementById('tutorialNext').click();
-  check('tutorial advances', /Step 2/.test(d.getElementById('tutorialProgress').textContent));
-  d.getElementById('tutorialSkip').click();
-  check('starts a 12-round session', d.getElementById('setupOverlay').hidden && d.getElementById('roundStat').textContent.trim() === '1 / 12');
-  check('alignment controls enabled', !d.getElementById('leftButton').disabled && !d.getElementById('lockButton').disabled);
-  d.getElementById('pauseButton').click();
-  check('pause disables alignment', !d.getElementById('pauseOverlay').hidden && d.getElementById('leftButton').disabled);
-  d.getElementById('resumeButton').click();
-  check('resume restores alignment', d.getElementById('pauseOverlay').hidden && !d.getElementById('leftButton').disabled);
-  const transform = d.getElementById('greenLayer').style.transform;
-  const offsetMatch = transform.match(/([+-]?\d+)px/);
-  const offset = offsetMatch ? Number(offsetMatch[1]) : NaN;
-  check('round begins with visible separation', Number.isFinite(offset) && Math.abs(offset) >= 32);
-  const step = Number(d.getElementById('stepSize').value);
-  const button = offset > 0 ? d.getElementById('leftButton') : d.getElementById('rightButton');
-  for (let i = 0; i < Math.round(Math.abs(offset) / step); i++) button.click();
-  d.getElementById('lockButton').click();
-  check('aligned portal is accepted', d.getElementById('portal').classList.contains('locked'));
-  check('stable fusion hold begins', d.getElementById('holdMeter').classList.contains('active'));
-  // V3: journey, remembered settings, and active drift-correction holds
-  check('gate path renders 12 dots', d.getElementById('gatePath').querySelectorAll('.gate-dot').length === 12);
-  check('sound/vibration opt-in exists and is off by default', d.getElementById('enableFeedback') && !w.eval("JSON.parse(localStorage.getItem('fusionQuestSettings')).feedback"));
-  check('settings remembered after start', w.eval("localStorage.getItem('fusionQuestSettings') !== null"));
-  check('arrows stay active during the hold', !d.getElementById('leftButton').disabled && d.getElementById('lockButton').disabled);
-  w.__runFrames(12);
-  const heldTransform = d.getElementById('greenLayer').style.transform;
-  check('portal drifts during the hold', d.getElementById('portal').classList.contains('locked') === false || !/\+ 0px/.test(heldTransform));
-  d.getElementById('leftButton').click();
-  check('arrow taps correct drift during hold', d.getElementById('greenLayer').style.transform !== heldTransform);
-  check('suppression check does not award a star', w.FusionScoring.catchStars(false) === 0);
   dom.window.close();
 }
 

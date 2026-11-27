@@ -11,7 +11,6 @@ Live site: <https://onr.github.io/Dichoptic_Therapy_Games/>
 - Scanning: a dichoptic matching game.
 - Tracking: numbered moving targets.
 - Saccades: single targets appearing across the visual field.
-- Fusion Quest: complementary-eye alignment and stable-hold practice.
 - Binocular Invaders: short dichoptic action practice using complementary
   target shapes and cores, with contrast calibration and visibility checks.
 - My Progress: combined local history, performance trends, CSV export, and
@@ -45,7 +44,7 @@ Then open <http://localhost:8080/>.
 
 - `index.html`: bilingual landing page
 - `memory_game.html`, `ball_game.html`, `static_ball_game.html`,
-  `fusion_quest.html`, `space_invaders.html`: activities
+  `space_invaders.html`: activities
 - `progress.html`: combined local dashboard
 - `reading-preferences.css` and `reading-preferences.js`: shared text-size controls for reading pages
 - `src/utils/progressTracker.js`: shared progress schema and export/import

@@ -3,9 +3,9 @@
  * Provides offline functionality, caching, and performance optimizations
  */
 
-const CACHE_NAME = 'dichoptic-therapy-v1.4.1';
-const STATIC_CACHE = 'static-resources-v1.4.1';
-const DYNAMIC_CACHE = 'dynamic-resources-v1.4.1';
+const CACHE_NAME = 'dichoptic-therapy-v1.4.2';
+const STATIC_CACHE = 'static-resources-v1.4.2';
+const DYNAMIC_CACHE = 'dynamic-resources-v1.4.2';
 const SCOPE_URL = new URL('./', self.location.href);
 
 // Files to cache immediately
@@ -15,7 +15,6 @@ const STATIC_ASSET_PATHS = [
   'memory_game.html',
   'ball_game.html',
   'static_ball_game.html',
-  'fusion_quest.html',
   'space_invaders.html',
   'progress.html',
   'styles.css',
@@ -37,7 +36,6 @@ const STATIC_ASSET_PATHS = [
   'src/utils/adminPanel.js',
   'src/utils/progressTracker.js',
   'src/utils/gameHelpers.js',
-  'src/utils/fusionScoring.js',
   'src/utils/invadersEngine.js',
   'src/utils/registerServiceWorker.js',
   'assets/anaglyph-glasses.jpg'
