@@ -13,6 +13,8 @@ Live site: <https://onr.github.io/Dichoptic_Therapy_Games/>
 - Saccades: single targets appearing across the visual field.
 - Binocular Invaders: short dichoptic action practice using complementary
   target shapes and cores, with contrast calibration and visibility checks.
+- Observatory Rescue: a 21-stage laser-and-mirror routing puzzle for recreation.
+  It is not a clinically validated therapy activity.
 - My Progress: combined local history, performance trends, CSV export, and
   JSON backup/import.
 

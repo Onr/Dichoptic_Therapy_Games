@@ -3,9 +3,9 @@
  * Provides offline functionality, caching, and performance optimizations
  */
 
-const CACHE_NAME = 'dichoptic-therapy-v1.4.2';
-const STATIC_CACHE = 'static-resources-v1.4.2';
-const DYNAMIC_CACHE = 'dynamic-resources-v1.4.2';
+const CACHE_NAME = 'dichoptic-therapy-v1.4.3';
+const STATIC_CACHE = 'static-resources-v1.4.3';
+const DYNAMIC_CACHE = 'dynamic-resources-v1.4.3';
 const SCOPE_URL = new URL('./', self.location.href);
 
 // Files to cache immediately
@@ -16,6 +16,7 @@ const STATIC_ASSET_PATHS = [
   'ball_game.html',
   'static_ball_game.html',
   'space_invaders.html',
+  'observatory-rescue.html',
   'progress.html',
   'styles.css',
   'reading-preferences.css',
