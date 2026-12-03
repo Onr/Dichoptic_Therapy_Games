@@ -51,8 +51,6 @@ button.active{background:rgba(56,232,255,.18);border-color:var(--cyan);color:var
 .pulse-dash{stroke-dasharray:12 28;animation:pulseFlow 1.05s linear infinite}
 .hint-ring{animation:hintPulse 1.1s ease-in-out infinite}
 .star-twinkle{animation:twinkle 4.5s ease-in-out infinite}
-.illustrative-badge{position:absolute;top:10px;left:10px;display:flex;gap:.35rem;flex-wrap:wrap;pointer-events:none}
-.badge-chip{font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;padding:.2rem .5rem;border-radius:999px;background:rgba(8,14,32,.84);border:1px dashed rgba(255,203,87,.6);color:var(--gold)}
 
 .status-bar{margin-top:.65rem;min-height:1.5rem;font-size:.84rem;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
 .status-bar .ok{color:var(--mint);font-weight:600}
@@ -65,16 +63,6 @@ button.active{background:rgba(56,232,255,.18);border-color:var(--cyan);color:var
 .nav-row{display:flex;gap:.45rem;margin-top:.55rem}
 .nav-row button{flex:1}
 
-.toggle-list{display:flex;flex-direction:column;gap:.5rem}
-.toggle-item{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;font-size:.83rem;padding:.48rem .6rem;border-radius:10px;background:rgba(10,16,34,.65);border:1px solid rgba(130,170,255,.12);cursor:pointer}
-.toggle-item span small{display:block;font-size:.71rem;color:var(--muted);margin-top:.12rem}
-.toggle-item input{width:17px;height:17px;accent-color:var(--cyan);margin-top:2px;flex-shrink:0}
-
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;font-size:.77rem;color:var(--muted)}
-.leg-item{display:flex;align-items:center;gap:.42rem}
-.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
-.kbd-help{font-size:.74rem;color:var(--muted);line-height:1.55}
-kbd{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:5px;padding:.05rem .32rem;font-size:.7rem;color:var(--text)}
 
 .overlay{position:absolute;inset:0;background:rgba(6,10,22,.82);backdrop-filter:blur(6px);display:none;place-items:center;padding:1rem;z-index:20;border-radius:var(--radius)}
 .overlay.show{display:grid}
@@ -118,7 +106,6 @@ html[data-reduced-motion="true"] button{transition:none!important}
 .layout[data-palette="blue"][data-sector-color="green"]{--sector-light:#399cff;--sector-glint:#83c5ff;--sector-dark:#183b62}
 .palette-picker{display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.78rem}
 .palette-picker select{background:#101b32;border:1px solid var(--line);border-radius:9px;padding:.48rem;color:var(--text)}
-.legend .dot{background:var(--sector-light)}
 .cursor-ring{opacity:0}.board-svg:focus-visible .cursor-ring{opacity:1}
 .topbar{background:linear-gradient(165deg,#172746,#090f21 70%);box-shadow:0 8px 28px #02051088}
 .brand-mark{width:36px;height:36px;border:1px solid #b5f5ff80;box-shadow:0 3px 0 #153256,0 0 24px #40dfff55}
@@ -203,7 +190,6 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
 
     <div class="board-wrap">
       <svg id="boardSvg" class="board-svg" viewBox="0 0 600 600" tabindex="0" role="grid" aria-label="Observatory mirror grid"></svg>
-      <div id="illustrativeBadge" class="illustrative-badge" aria-live="polite"></div>
       <div id="winOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
         <div class="modal-card">
           <svg class="success-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -229,7 +215,7 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
 
   <aside class="sidebar">
     <div class="panel">
-      <h2>Optics Controls</h2>
+      <h2>Puzzle Controls</h2>
       <div class="btn-grid">
         <button id="btnUndo" type="button" disabled>Undo</button>
         <button id="btnReset" type="button">Reset</button>
@@ -239,45 +225,6 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
         <button id="btnPrev" type="button">&larr; Prev</button>
         <button id="btnNext" type="button">Next &rarr;</button>
       </div>
-    </div>
-
-    <div class="panel">
-      <h2>Illustrative Preview Layers</h2>
-      <div class="toggle-list">
-        <label class="toggle-item">
-          <span>
-            Route Preview <b>(Illustrative)</b>
-            <small>Mirror axis overlays. Colors are illustrative and not calibrated for glasses.</small>
-          </span>
-          <input id="chkRoute" type="checkbox">
-        </label>
-        <label class="toggle-item">
-          <span>
-            Signal Preview <b>(Illustrative)</b>
-            <small>Schematic telemetry rings around emitter, relays &amp; receiver.</small>
-          </span>
-          <input id="chkSignal" type="checkbox">
-        </label>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Optics Legend</h2>
-      <div class="legend">
-        <div class="leg-item"><span class="dot"></span>Laser Emitter</div>
-        <div class="leg-item"><span class="dot"></span>Target Receiver</div>
-        <div class="leg-item"><span class="dot"></span>Rotatable Mirror</div>
-        <div class="leg-item"><span class="dot"></span>Locked Fixture</div>
-        <div class="leg-item"><span class="dot"></span>Signal Relay</div>
-        <div class="leg-item"><span class="dot"></span>Signal Gate</div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Keyboard &amp; Touch</h2>
-      <p class="kbd-help">
-        Tap or click any glowing mirror to rotate it 90&deg;. On keyboard: <kbd>Arrows</kbd> or <kbd>WASD</kbd> move cursor, <kbd>Space</kbd>/<kbd>Enter</kbd> rotate, <kbd>Z</kbd> undo, <kbd>R</kbd> reset, <kbd>H</kbd> hint, <kbd>M</kbd> mute, <kbd>L</kbd> chapters.
-      </p>
     </div>
   </aside>
 </main>
@@ -628,13 +575,14 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
     currentLevel: 0,
     muted: true,
     reducedMotion: prefersReduced,
-    showRoute: false,
-    showSignal: false
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) Object.assign(store, JSON.parse(raw));
   } catch (_) {}
+  // Remove persisted switches for the retired illustrative overlays.
+  delete store.showRoute;
+  delete store.showSignal;
 
   function saveStore() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (_) {}
@@ -668,9 +616,6 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
   const btnMute = $('btnMute');
   const btnMotion = $('btnMotion');
   const palettePicker = $('palettePicker');
-  const chkRoute = $('chkRoute');
-  const chkSignal = $('chkSignal');
-  const illustrativeBadge = $('illustrativeBadge');
   const drawerBackdrop = $('drawerBackdrop');
   const drawerBody = $('drawerBody');
 
@@ -687,8 +632,6 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
     btnMotion.setAttribute('aria-pressed', String(store.reducedMotion));
     btnMotion.classList.toggle('active', store.reducedMotion);
 
-    chkRoute.checked = !!store.showRoute;
-    chkSignal.checked = !!store.showSignal;
     solvedCount.textContent = Object.keys(store.solved).length;
   }
 
@@ -828,12 +771,6 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
       statusText.textContent = 'Rotate mirrors to guide the pulse from emitter to receiver.';
     }
 
-    // Illustrative badges
-    const badges = [];
-    if (store.showRoute) badges.push('<span class="badge-chip">Illustrative Route Preview</span>');
-    if (store.showSignal) badges.push('<span class="badge-chip">Illustrative Signal Layer</span>');
-    illustrativeBadge.innerHTML = badges.join('');
-
     // Build SVG layers
     let html = `
       <defs>
@@ -857,45 +794,6 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
       <g class="${arriving ? 'sector-arrival' : ''}">
       <g aria-hidden="true">${starfieldMarkup(level.index + 11)}</g>
     `;
-
-    // Optional Illustrative Signal Preview Layer
-    if (store.showSignal) {
-      const sx = px(level.source.x + 0.5), sy = py(level.source.y + 0.5);
-      const rx = px(level.receiver.x + 0.5), ry = py(level.receiver.y + 0.5);
-      html += `<g opacity=".45" pointer-events="none" aria-label="Illustrative signal layer">`;
-      [0.85, 1.45, 2.05].forEach(m => {
-        html += `<circle cx="${sx}" cy="${sy}" r="${(cellSize * m).toFixed(1)}" fill="none" stroke="${light}" stroke-width="1" stroke-dasharray="4 6"/>`;
-        html += `<circle cx="${rx}" cy="${ry}" r="${(cellSize * m).toFixed(1)}" fill="none" stroke="${light}" stroke-width="1" stroke-dasharray="4 6"/>`;
-      });
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          if (grid[y][x].type === 'relay' || grid[y][x].type === 'shifter') {
-            html += `<circle cx="${px(x+0.5)}" cy="${py(y+0.5)}" r="${(cellSize*0.72).toFixed(1)}" fill="none" stroke="${light}" stroke-width="1.2" stroke-dasharray="3 5"/>`;
-          }
-        }
-      }
-      html += `</g>`;
-    }
-
-    // Optional Illustrative Route Preview Layer (schematic guide corridor & mirror axes)
-    if (store.showRoute) {
-      const sx = px(level.source.x + 0.5), sy = py(level.source.y + 0.5);
-      const rx = px(level.receiver.x + 0.5), ry = py(level.receiver.y + 0.5);
-
-      html += `<g opacity=".42" pointer-events="none" aria-label="Illustrative route preview">
-        `;
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const c = grid[y][x];
-          if (c.type === 'mirror' || c.type === 'fixed') {
-            const cx = px(x + 0.5), cy = py(y + 0.5), arm = cellSize * 0.48;
-            html += `<line x1="${cx-arm}" y1="${cy}" x2="${cx+arm}" y2="${cy}" stroke="${light}" stroke-width="1" stroke-dasharray="2 4"/>
-                     <line x1="${cx}" y1="${cy-arm}" x2="${cx}" y2="${cy+arm}" stroke="${light}" stroke-width="1" stroke-dasharray="2 4"/>`;
-          }
-        }
-      }
-      html += `</g>`;
-    }
 
     // Grid cells
     html += `<g>`;
@@ -1019,8 +917,6 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
   });
   btnMute.onclick=()=>{changeSetting('muted',!store.muted);if(!store.muted)audio.rotate(0,0);else audio.ctx?.suspend().catch(()=>{});};
   btnMotion.onclick=()=>changeSetting('reducedMotion',!store.reducedMotion);
-  chkRoute.onchange=()=>changeSetting('showRoute',chkRoute.checked);
-  chkSignal.onchange=()=>changeSetting('showSignal',chkSignal.checked);
   palettePicker.onchange=()=>changeSetting('palette',palettePicker.value);
   if(!store.solved||typeof store.solved!=='object'||Array.isArray(store.solved))store.solved={};
   applySettingsUI();
