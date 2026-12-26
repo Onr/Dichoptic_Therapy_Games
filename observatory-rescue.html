@@ -43,8 +43,8 @@ button.active{background:rgba(56,232,255,.18);border-color:var(--cyan);color:var
 .board-wrap{position:relative;width:100%;max-width:580px;margin:0 auto;aspect-ratio:1/1;touch-action:manipulation;user-select:none}
 .board-svg{width:100%;height:100%;display:block;border-radius:12px;background:radial-gradient(circle at 50% 45%,#0f1a36 0%,#070c1a 100%);border:1px solid rgba(130,170,255,.2)}
 .cell-hit{fill:var(--cell);stroke:rgba(130,170,255,.14);stroke-width:1;transition:fill .15s}
-.cell-hit.rotatable{cursor:pointer}
-.cell-hit.rotatable:hover{fill:var(--cell-hover)}
+.cell-hit{cursor:pointer}
+.cell-hit:hover{fill:var(--cell-hover)}
 .mirror-arm{transform:rotate(var(--angle))}
 .mirror-arm.turning{animation:mirror-turn .23s cubic-bezier(.22,1,.36,1) both}
 @keyframes mirror-turn{from{transform:rotate(var(--previous-angle))}to{transform:rotate(var(--angle))}}
@@ -101,11 +101,17 @@ html[data-reduced-motion="true"] button{transition:none!important}
   html:not([data-reduced-motion="false"]) .star-twinkle{animation:none!important}
   html:not([data-reduced-motion="false"]) .mirror-arm{transition:none!important}
 }
-.layout{--sector-light:#ff414f;--sector-glint:#ff7882;--sector-dark:#51202a}
-.layout[data-sector-color="green"]{--sector-light:#36e66a;--sector-glint:#77f59a;--sector-dark:#174b2d}
-.layout[data-palette="blue"][data-sector-color="green"]{--sector-light:#399cff;--sector-glint:#83c5ff;--sector-dark:#183b62}
+.layout{--signal-light:#ff0000;--signal-glint:#ff0000;--signal-dark:#680000;--control-light:#00e600;--control-glint:#00ff00;--control-dark:#006000}
+.layout[data-palette="blue"]{--control-light:#0000ff;--control-glint:#0000ff;--control-dark:#000080}
+.channel-legend{display:flex;gap:.8rem;flex-wrap:wrap;margin:.25rem 0 .5rem;font-size:.78rem;color:var(--muted)}
+.channel-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.channel-legend i{display:inline-block;width:1.25rem;height:.28rem;border-radius:2px;background:var(--signal-light)}
+.channel-legend .control-key i{background:var(--control-light)}
+/* Screen blending adds only the active color channel, so crossing beams never erase controls. */
+.signal-channel,.control-channel{mix-blend-mode:screen}
+.board-svg{isolation:isolate}
 .palette-picker{display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.78rem}
-.palette-picker select{background:#101b32;border:1px solid var(--line);border-radius:9px;padding:.48rem;color:var(--text)}
+.palette-picker select{background:#101010;border:1px solid var(--line);border-radius:9px;padding:.48rem;color:var(--text)}
 .cursor-ring{opacity:0}.board-svg:focus-visible .cursor-ring{opacity:1}
 .topbar{background:linear-gradient(165deg,#172746,#090f21 70%);box-shadow:0 8px 28px #02051088}
 .brand-mark{width:36px;height:36px;border:1px solid #b5f5ff80;box-shadow:0 3px 0 #153256,0 0 24px #40dfff55}
@@ -115,12 +121,12 @@ html[data-reduced-motion="true"] button{transition:none!important}
 .board-wrap{perspective:1000px;margin-bottom:.85rem}
 .board-svg{
   transform:rotateX(8deg);transform-origin:50% 65%;
-  background:radial-gradient(ellipse at 50% 12%,#23375a,#091224 70%);
+  background:radial-gradient(ellipse at 50% 12%,#202020,#090909 70%);
   border:2px solid #30466e;border-top-color:#7192b9;
   box-shadow:0 5px 0 #182441,0 10px 0 #070d1b,0 24px 32px #0009,inset 0 0 35px #02061380;
 }
-.cell-hit{fill:url(#tile-face);stroke:#597bab5c}
-.cell-hit.rotatable:hover{fill:url(#tile-active);stroke:#79eafe99}
+.cell-hit{fill:url(#tile-face);stroke:#5959595c}
+.cell-hit:hover{fill:url(#tile-active);stroke:#79797999}
 .status-bar{margin-top:1.1rem}
 .overlay{background:#060a1880;backdrop-filter:none}
 .overlay.show{animation:win-shade .72s both}
@@ -130,8 +136,8 @@ html[data-reduced-motion="true"] button{transition:none!important}
   max-width:360px;padding:clamp(.65rem,3vw,1.45rem);
 }
 .overlay.show .modal-card{animation:win-card .56s cubic-bezier(.17,.75,.25,1) .42s both}
-.status-bar .ok,.overlay .modal-card h3{color:var(--sector-glint)}
-.success-emblem{display:block;width:clamp(44px,20%,68px);height:auto;margin:0 auto .75rem;color:var(--sector-glint);filter:drop-shadow(0 0 12px var(--sector-dark))}
+.status-bar .ok,.overlay .modal-card h3{color:var(--mint)}
+.success-emblem{display:block;width:clamp(44px,20%,68px);height:auto;margin:0 auto .75rem;color:var(--mint);filter:drop-shadow(0 0 12px var(--signal-dark))}
 .overlay.show .success-orbit{transform-origin:32px 32px;animation:orbit-in .9s ease-out .48s both}
 .overlay.show .success-tick{stroke-dasharray:38;animation:check-in .35s ease-out .67s both}
 .receiver-wave{transform-box:fill-box;transform-origin:center;animation:receiver-wave .95s ease-out both}
@@ -188,6 +194,7 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
       </div>
     </div>
 
+    <div class="channel-legend" aria-label="Optics legend"><span><i aria-hidden="true"></i> Red signal</span><span class="control-key"><i aria-hidden="true"></i> <span>Mirrors and controls (<b id="controlName">green</b>)</span></span></div>
     <div class="board-wrap">
       <svg id="boardSvg" class="board-svg" viewBox="0 0 600 600" tabindex="0" role="grid" aria-label="Observatory mirror grid"></svg>
       <div id="winOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
@@ -622,6 +629,7 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
   function applySettingsUI() {
     layout.dataset.palette = store.palette === 'blue' ? 'blue' : 'green';
     palettePicker.value = layout.dataset.palette;
+    $('controlName').textContent = layout.dataset.palette;
     audio.muted = !!store.muted;
     btnMute.textContent = audio.muted ? 'Audio: Off' : 'Audio: On';
     btnMute.setAttribute('aria-pressed', String(!audio.muted));
@@ -723,7 +731,7 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
       const cy = (rng() * 600).toFixed(1);
       const r = (0.7 + rng() * 1.4).toFixed(1);
       const delay = (rng() * 4).toFixed(2);
-      out += `<circle class="star-twinkle" cx="${cx}" cy="${cy}" r="${r}" fill="#cfe2ff" opacity=".45" style="animation-delay:${delay}s"/>`;
+      out += `<circle class="star-twinkle" cx="${cx}" cy="${cy}" r="${r}" fill="#cfcfcf" opacity=".45" style="animation-delay:${delay}s"/>`;
     }
     return out;
   }
@@ -738,11 +746,13 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
     const px = gx => ox + gx * cellSize;
     const py = gy => oy + gy * cellSize;
 
-    // The laser and mirrors share one color per level; levels alternate through the selected optics pair.
-    layout.dataset.sectorColor = level.index % 2 === 0 ? 'red' : 'green';
-    const light = 'var(--sector-light)';
-    const glint = 'var(--sector-glint)';
-    const dark = 'var(--sector-dark)';
+    // Every sector contains both channels. Optical controls remain independent of the signal.
+    const light = 'var(--signal-light)';
+    const glint = 'var(--signal-glint)';
+    const dark = 'var(--signal-dark)';
+    const control = 'var(--control-light)';
+    const controlGlint = 'var(--control-glint)';
+    const controlDark = 'var(--control-dark)';
 
     // Header & stats
     chapterPill.textContent = `Chapter ${['I','II','III'][level.chapter - 1]}`;
@@ -775,16 +785,13 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
     let html = `
       <defs>
         <linearGradient id="tile-face" x2="0%" y2="100%">
-          <stop stop-color="#263b60"/><stop offset=".12" stop-color="#1e2d4d"/><stop offset="1" stop-color="#101b32"/>
+          <stop stop-color="#252525"/><stop offset=".12" stop-color="#1e1e1e"/><stop offset="1" stop-color="#101010"/>
         </linearGradient>
         <linearGradient id="tile-active" x2="0%" y2="100%">
-          <stop stop-color="#3a6586"/><stop offset="1" stop-color="#213651"/>
+          <stop stop-color="#343434"/><stop offset="1" stop-color="#212121"/>
         </linearGradient>
-        <radialGradient id="mirror-mount" cx="35%" cy="25%" r="75%">
-          <stop stop-color="#4d698a"/><stop offset=".52" stop-color="#223a57"/><stop offset="1" stop-color="#0b1526"/>
-        </radialGradient>
         <linearGradient id="mirror-metal" x2="0%" y2="100%">
-          <stop stop-color="${dark}"/><stop offset=".32" stop-color="${glint}"/><stop offset=".66" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/>
+          <stop stop-color="${controlDark}"/><stop offset=".32" stop-color="${controlGlint}"/><stop offset=".66" stop-color="${control}"/><stop offset="1" stop-color="${controlDark}"/>
         </linearGradient>
         <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation="4.5" result="b"/>
@@ -799,16 +806,14 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
     html += `<g>`;
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        const c = grid[y][x];
-        const rot = c.type === 'mirror';
         const rx = px(x) + 3, ry = py(y) + 3, sz = cellSize - 6;
-        html += `<rect class="cell-hit ${rot ? 'rotatable' : ''}" data-x="${x}" data-y="${y}" x="${rx}" y="${ry}" width="${sz}" height="${sz}" rx="10"/>`;
+        html += `<rect class="cell-hit" data-x="${x}" data-y="${y}" x="${rx}" y="${ry}" width="${sz}" height="${sz}" rx="10"/>`;
       }
     }
     html += `</g>`;
 
     // Laser beam segments
-    html += `<g pointer-events="none">`;
+    html += `<g class="signal-channel" pointer-events="none">`;
     tr.segments.forEach(seg => {
       if (seg.pts.length < 2) return;
       const d = seg.pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${px(p[0]).toFixed(1)} ${py(p[1]).toFixed(1)}`).join(' ');
@@ -827,8 +832,8 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
 
         if (c.type === 'source') {
           const ang = [270, 0, 90, 180][c.dir];
-          html += `<g transform="translate(${cx},${cy}) rotate(${ang})">
-            <circle r="${r*0.78}" fill="#10294d" stroke="${light}" stroke-width="2.5"/>
+          html += `<g class="signal-channel" transform="translate(${cx},${cy}) rotate(${ang})">
+            <circle r="${r*0.78}" fill="${dark}" stroke="${light}" stroke-width="2.5"/>
             <polygon points="${r*0.2},${-r*0.42} ${r*1.05},0 ${r*0.2},${r*0.42}" fill="${light}"/>
             <circle r="${r*0.28}" fill="${glint}"/>
           </g>`;
@@ -836,31 +841,30 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
           const fixed = c.type === 'fixed';
           const a = c.state === 0 ? -45 : 45;
           const turning = turned?.x === x && turned?.y === y;
-          html += `<g transform="translate(${cx},${cy})">
-            <circle cy="4" r="${r*.8}" fill="#070d19"/>
-            <circle r="${r*.8}" fill="${dark}" stroke="${light}" stroke-opacity=".8"/>
-            <circle r="${r*.64}" fill="none" stroke="${glint}" stroke-opacity=".26"/>
+          html += `<g class="control-channel" transform="translate(${cx},${cy})">
+            <circle r="${r*.8}" fill="${controlDark}" stroke="${control}" stroke-opacity=".8"/>
+            <circle r="${r*.64}" fill="none" stroke="${controlGlint}" stroke-opacity=".26"/>
             <g class="mirror-arm${turning ? ' turning' : ''}" style="--angle:${a}deg;--previous-angle:${-a}deg">
-              <rect x="${-r*.67}" y="-2" width="${r*1.34}" height="9" rx="3" fill="#080f1e"/>
+              <rect x="${-r*.67}" y="-2" width="${r*1.34}" height="9" rx="3" fill="${controlDark}"/>
               <rect x="${-r*.67}" y="-5" width="${r*1.34}" height="10" rx="3" fill="url(#mirror-metal)" opacity="${fixed ? .72 : 1}"/>
             </g></g>`;
         } else if (c.type === 'receiver') {
-          if (tr.solved && turned) html += `<circle class="receiver-wave" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${light}" stroke-width="3"/>`;
-          html += `<circle cx="${cx}" cy="${cy}" r="${r*.8}" fill="${tr.solved ? light : dark}" stroke="${light}" stroke-width="2.5"/><path d="M${cx-r*.33} ${cy} h${r*.66} M${cx} ${cy-r*.33} v${r*.66}" stroke="${tr.solved ? dark : glint}" stroke-width="2.5"/>`;
+          if (tr.solved && turned) html += `<circle class="receiver-wave signal-channel" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${light}" stroke-width="3"/>`;
+          html += `<g class="signal-channel"><circle cx="${cx}" cy="${cy}" r="${r*.8}" fill="${tr.solved ? light : dark}" stroke="${light}" stroke-width="2.5"/><path d="M${cx-r*.33} ${cy} h${r*.66} M${cx} ${cy-r*.33} v${r*.66}" stroke="${tr.solved ? dark : glint}" stroke-width="2.5"/></g>`;
         } else if (c.type === 'relay' || c.type === 'shifter') {
           const gate = c.type === 'shifter';
           const lit = c.type === 'relay' ? tr.hitRelays.has(x+','+y) : tr.phaseReached;
-          html += `<g transform="translate(${cx},${cy}) rotate(45)"><rect x="${-r*.55}" y="${-r*.55}" width="${r*1.1}" height="${r*1.1}" rx="3" fill="${lit ? light : dark}" stroke="${light}" stroke-width="2"/>
-            ${gate ? `<path d="M${-r*.3} 0 H${r*.3}" stroke="${lit ? dark : glint}" stroke-width="3" stroke-linecap="round"/>` : ''}</g>`;
+          html += `<g class="control-channel" transform="translate(${cx},${cy}) rotate(45)"><rect x="${-r*.55}" y="${-r*.55}" width="${r*1.1}" height="${r*1.1}" rx="3" fill="${lit ? control : controlDark}" stroke="${control}" stroke-width="2"/>
+            ${gate ? `<path d="M${-r*.3} 0 H${r*.3}" stroke="${lit ? controlDark : controlGlint}" stroke-width="3" stroke-linecap="round"/>` : ''}</g>`;
         } else if (c.type === 'blocker') {
-          html += `<path transform="translate(${cx},${cy}) scale(${r/16})" d="M-13,-3 -6,-13 8,-11 14,2 5,13 -9,10Z" fill="#3a425b" stroke="#8493af"/>`;
+          html += `<path transform="translate(${cx},${cy}) scale(${r/16})" d="M-13,-3 -6,-13 8,-11 14,2 5,13 -9,10Z" fill="#3a3a3a" stroke="#848484"/>`;
         }
       }
     }
     html += '</g>';
     const focusX=px(cursor.x)+4, focusY=py(cursor.y)+4;
-    html += `<rect class="cursor-ring" x="${focusX}" y="${focusY}" width="${cellSize-8}" height="${cellSize-8}" rx="8" fill="none" stroke="#b1dfff" stroke-width="2" pointer-events="none"/>`;
-    if(hintCell)html += `<circle class="hint-ring" cx="${px(hintCell.x+.5)}" cy="${py(hintCell.y+.5)}" r="${cellSize*.37}" fill="none" stroke="${glint}" stroke-width="3" pointer-events="none"/>`;
+    html += `<rect class="cursor-ring" x="${focusX}" y="${focusY}" width="${cellSize-8}" height="${cellSize-8}" rx="8" fill="none" stroke="#bfbfbf" stroke-width="2" pointer-events="none"/>`;
+    if(hintCell)html += `<circle class="hint-ring control-channel" cx="${px(hintCell.x+.5)}" cy="${py(hintCell.y+.5)}" r="${cellSize*.37}" fill="none" stroke="${controlGlint}" stroke-width="3" pointer-events="none"/>`;
     svg.innerHTML=html + '</g>';
     svg.setAttribute('aria-label',`Sector ${level.index+1}. Cursor row ${cursor.y+1}, column ${cursor.x+1}. ${grid[cursor.y][cursor.x].type}.`);
     if (winOverlay.classList.contains('show') && !winOverlay.contains(document.activeElement)) $('btnReplay').focus();
@@ -888,8 +892,10 @@ html[data-reduced-motion="true"] .receiver-wave{display:none}
     drawerBackdrop.classList.add('show');$('btnCloseDrawer').focus();
   }
   svg.addEventListener('click',event=>{
-    const target=event.target.closest('.cell-hit.rotatable');if(!target)return;
-    cursor={x:Number(target.dataset.x),y:Number(target.dataset.y)};
+    const target=event.target.closest('.cell-hit');if(!target)return;
+    const x=Number(target.dataset.x),y=Number(target.dataset.y);
+    if(level.grid[y]?.[x]?.type!=='mirror')return;
+    cursor={x,y};
     svg.focus();rotateAt(cursor.x,cursor.y);
   });
   svg.addEventListener('keydown',event=>{

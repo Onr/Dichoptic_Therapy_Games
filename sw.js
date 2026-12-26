@@ -3,9 +3,9 @@
  * Provides offline functionality, caching, and performance optimizations
  */
 
-const CACHE_NAME = 'dichoptic-therapy-v1.4.3';
-const STATIC_CACHE = 'static-resources-v1.4.3';
-const DYNAMIC_CACHE = 'dynamic-resources-v1.4.3';
+const CACHE_NAME = 'dichoptic-therapy-v1.4.4';
+const STATIC_CACHE = 'static-resources-v1.4.4';
+const DYNAMIC_CACHE = 'dynamic-resources-v1.4.4';
 const SCOPE_URL = new URL('./', self.location.href);
 
 // Files to cache immediately
