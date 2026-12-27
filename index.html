@@ -834,6 +834,74 @@
         grid-template-columns: 1fr;
       }
     }
+    /* Landing only: quiet field notes, with a static two-lens figure. */
+    body { background: #f6f6ef; }
+    body::before, body::after { content: none; }
+    .brand span:first-child, .game-number { color: #4d625e; }
+    .hero {
+      background: linear-gradient(115deg, #fdfdf8 32%, #e6efea);
+      border-color: #bfccc4;
+      box-shadow: 0 14px 36px -28px #324c42;
+      margin-block: .5rem 2rem;
+    }
+    .hero h1 { color: #183b36; line-height: 1.12; text-wrap: balance; }
+    .hero p { color: #455954; max-width: 54ch; }
+    .hero::before, .hero::after { content: none; }
+    @media (min-width: 850px) {
+      .hero-content { max-width: 62%; }
+      .hero::after {
+        content: ""; position: absolute;
+        inset: auto; inset-inline-end: 3%; inset-block-start: 50%;
+        transform: translateY(-50%); width: 28%; aspect-ratio: 1.6;
+        background:
+          radial-gradient(closest-side, #93c3b7 0 8%, transparent 9% 92%, #4e8173 93% 95%, transparent 96%) left center / 63% 88% no-repeat,
+          radial-gradient(closest-side, #cfaf7e 0 8%, transparent 9% 92%, #98784c 93% 95%, transparent 96%) right center / 63% 88% no-repeat,
+          linear-gradient(90deg, transparent, #83988c 16% 84%, transparent) center / 84% 1px no-repeat;
+        pointer-events: none;
+      }
+    }
+    .cta-button.primary, #toggle-language { background: #255d52; color: white; border-color: #255d52; }
+    .cta-button.primary:hover, #toggle-language:hover { background: #17493f; }
+    .cta-button.secondary { color: #234f45; border-color: #9cad9f; }
+    .games-section { background: #f8faf6; margin-block: 2rem; padding: clamp(1.2rem, 3.2vw, 2.6rem); }
+    .games-section::after { content: none; }
+    .games-section::before { height: 3px; background: #809e8e; animation: none; }
+    .section-header { text-align: start; align-items: start; margin-bottom: 1.6rem; }
+    .section-header h2 { color: #213e36; background: none; -webkit-text-fill-color: currentColor; font-size: clamp(1.65rem, 3.5vw, 2.35rem); line-height: 1.18; }
+    .vr-experiment-link { color: #285a4d; display: inline-flex; align-items: center; min-height: 44px; }
+    .game-grid { gap: clamp(.9rem, 2vw, 1.45rem); perspective: none; }
+    .game-card { padding: clamp(1.15rem, 2.4vw, 1.9rem); gap: .8rem; border: 1px solid #bac9bd; background: #fff; border-radius: 18px; transform-style: flat; }
+    .game-card:nth-child(4) { border-color: #bac9bd; }
+    .game-icon { background: #e5eee7; border: 1px solid #b3c7b7; color: #264b3c; box-shadow: none; width: 2.9rem; height: 2.9rem; border-radius: 12px; }
+    .game-card h3, .game-card p, .game-card::after, .game-card:hover::after { transform: none; }
+    .game-card h3 { font-size: clamp(1.28rem, 2.5vw, 1.6rem); }
+    .game-card::after { color: #285849; }
+    .game-card:hover, .game-card:focus-visible { transform: none; border-color: #628370; }
+    @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+      .game-card:hover { transform: translateY(-2px); }
+    }
+    :is(.game-card, .cta-button, #toggle-language, .vr-experiment-link, footer a):focus-visible {
+      outline: 3px solid #0c5b69; outline-offset: 3px;
+    }
+    .header-actions :is(button, a) { min-height: 44px; }
+    [data-reading-controls] button { min-width: 44px; }
+    #games, #about-diplopia, #about-diplopia-he { scroll-margin-top: 7.5rem; }
+    @media (max-width: 720px) {
+      header { position: relative; }
+      .page-wrapper { padding-inline: clamp(.75rem, 3.8vw, 1.5rem); }
+      .site-header { align-items: start; flex-direction: column; gap: .55rem; padding-block: .4rem; }
+      .header-actions { width: 100%; flex-wrap: wrap; gap: .45rem; }
+      .header-actions .cta-button { width: auto; }
+      .hero { margin-block: 0 1.2rem; padding: 1.6rem 1.15rem; }
+      .hero h1 { font-size: clamp(1.8rem, 6vw, 2.3rem); }
+      .games-section { margin-block: 1.3rem; }
+      .faq-card { min-width: 0; padding: 1.2rem; }
+      #games, #about-diplopia, #about-diplopia-he { scroll-margin-top: 1rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      :is(.game-card, .faq-card, .cta-button, #toggle-language, .equipment-example a):is(:hover,:focus-visible) { transform: none; }
+    }
   </style>
 </head>
 <body>
