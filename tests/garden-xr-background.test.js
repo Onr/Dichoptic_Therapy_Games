@@ -13,7 +13,7 @@ function driver({ ar = false, supported = true, alpha = true, active = true, sha
     gl: { getContextAttributes: () => ({ alpha }) },
     latestValidViews: true, latestPresentedChallenge: {seed: 1}, latestPresentedPlayable: true, stageTick: 100,
     $: id => nodes[id] ||= { setAttribute(k, v) { this[k] = v; } },
-    syncBackdropControls: () => {},
+    syncBackdropControls: () => {}, requestPanorama: () => {},
     alphaBlendSafe: (s, gl) => s.environmentBlendMode === 'alpha-blend' && gl.getContextAttributes().alpha === true,
   };
   const start = source.indexOf('const BACKDROPS='), end = source.indexOf('const xrReady=', start);
