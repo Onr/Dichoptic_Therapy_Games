@@ -50,7 +50,7 @@ function loadGame(file, { withCanvas } = { withCanvas: true }) {
   const virtualConsole = new (require(path.join(process.cwd(), 'node_modules', 'jsdom')).VirtualConsole)();
   const errors = [];
   virtualConsole.on('jsdomError', e => errors.push(e.detail || e));
-  virtualConsole.sendTo(console, { omitJSDOMErrors: true });
+  virtualConsole.forwardTo(console, { jsdomErrors: "none" });
   const dom = new JSDOM(html, {
     runScripts: 'dangerously',
     url: 'https://onr.github.io/Dichoptic_Therapy_Games/' + path.basename(file),
