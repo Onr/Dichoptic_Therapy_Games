@@ -22,9 +22,9 @@ body{background:#060707}
 #backdropStatus{flex:1 1 220px;margin:0;color:#d9e5dd}
 section[aria-label="Garden board"]{background:#080909;border-color:#526059}
 section[aria-label="Garden board"][data-photo-ready="true"]{background-color:#050505;background-position:center;background-size:cover;background-repeat:no-repeat}
-section[aria-label="Garden board"][data-display="neutral"][data-backdrop="landscape"][data-photo-ready="true"]{background-image:url(panoramas/landscape-screen.webp)}
-section[aria-label="Garden board"][data-display="neutral"][data-backdrop="space"][data-photo-ready="true"]{background-image:url(panoramas/space-screen.webp)}
-section[aria-label="Garden board"][data-display="neutral"][data-backdrop="aurora"][data-photo-ready="true"]{background-image:url(panoramas/aurora-screen.webp)}
+section[aria-label="Garden board"][data-display="neutral"][data-backdrop="landscape"][data-photo-ready="true"]{background-image:url(panoramas/landscape-screen.webp?v=natural-color-20261229)}
+section[aria-label="Garden board"][data-display="neutral"][data-backdrop="space"][data-photo-ready="true"]{background-image:url(panoramas/space-screen.webp?v=natural-color-20261229)}
+section[aria-label="Garden board"][data-display="neutral"][data-backdrop="aurora"][data-photo-ready="true"]{background-image:url(panoramas/aurora-screen.webp?v=natural-color-20261229)}
 section[aria-label="Garden board"]:is([data-backdrop="landscape"],[data-backdrop="space"],[data-backdrop="aurora"]){padding:clamp(13px,3.5vw,42px)}
 </style></head>
 <body><main>
@@ -263,7 +263,7 @@ function requestPanorama(value){
    if(image.naturalWidth!==4096||image.naturalHeight!==2048){photoState='failed';photoImage=null}
    else{photoState='ready';photoImage=image}publishPhotoState();};
  image.onerror=()=>{if(generation!==photoGeneration||photoSelection!==selected)return;photoState='failed';photoImage=null;publishPhotoState()};
- photoImage=image;image.src='panoramas/'+PHOTO_FILES[selected]+'-4096.webp';
+ photoImage=image;image.src='panoramas/'+PHOTO_FILES[selected]+'-4096.webp?v=natural-color-20261229';
 }
 function releasePhotoTexture(){
  if(photoTexture&&gl&&!gl.isContextLost())gl.deleteTexture(photoTexture);
