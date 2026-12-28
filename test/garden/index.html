@@ -21,9 +21,10 @@ body{background:#060707}
 .backdrop-settings label{font-weight:650}.backdrop-settings select{max-width:100%;min-height:48px}
 #backdropStatus{flex:1 1 220px;margin:0;color:#d9e5dd}
 section[aria-label="Garden board"]{background:#080909;border-color:#526059}
-section[aria-label="Garden board"][data-backdrop="landscape"]{background:linear-gradient(180deg,#252525 0%,#171717 58%,#0e0e0e 59%,#181818 100%)}
-section[aria-label="Garden board"][data-backdrop="space"]{background:radial-gradient(ellipse at 22% 14%,#292929 0%,#151515 25%,#080808 56%,#030303 100%)}
-section[aria-label="Garden board"][data-backdrop="aurora"]{background:radial-gradient(ellipse at 10% -30%,#393939 0%,transparent 59%),radial-gradient(ellipse at 90% 0%,#292929,transparent 57%),#080808}
+section[aria-label="Garden board"][data-photo-ready="true"]{background-color:#050505;background-position:center;background-size:cover;background-repeat:no-repeat}
+section[aria-label="Garden board"][data-backdrop="landscape"][data-photo-ready="true"]{background-image:url(panoramas/landscape-screen.webp)}
+section[aria-label="Garden board"][data-backdrop="space"][data-photo-ready="true"]{background-image:url(panoramas/space-screen.webp)}
+section[aria-label="Garden board"][data-backdrop="aurora"][data-photo-ready="true"]{background-image:url(panoramas/aurora-screen.webp)}
 section[aria-label="Garden board"]:is([data-backdrop="landscape"],[data-backdrop="space"],[data-backdrop="aurora"]){padding:clamp(13px,3.5vw,42px)}
 </style></head>
 <body><main>
@@ -33,6 +34,7 @@ section[aria-label="Garden board"]:is([data-backdrop="landscape"],[data-backdrop
 <h2>Choose how to play</h2><div class="controls"><label for="mode">Display <select id="mode"><option value="neutral">Neutral practice</option><option value="rg">Red / green glasses</option><option value="rb">Red / blue glasses</option></select></label><button id="start" class="primary">Start / restart</button><button id="xr" aria-describedby="xrAvailability">Enter Quest VR</button><button id="pause" disabled aria-pressed="false">Pause</button><button id="end">Stop</button></div>
 <p id="xrAvailability" class="small" role="status" aria-live="polite">Checking headset support. Browser play is available with Start.</p>
 <div class="backdrop-settings"><label for="backdrop">Background <select id="backdrop" aria-describedby="backdropStatus"><option value="black">Black (default)</option><option value="passthrough">Passthrough (Quest AR)</option><option value="landscape">Calm landscape</option><option value="space">Space</option><option value="aurora">Aurora</option></select></label><p id="backdropStatus" class="small" role="status" aria-live="polite">Black surround. The game board stays opaque and unchanged.</p></div>
+<p id="panoramaCredit" class="small" hidden>Sky photographs: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a> (Milky Way, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>); <a href="https://ambientcg.com/a/NightSkyHDRI004" target="_blank" rel="noopener">ambientCG Night Sky HDRI 004</a> (Aurora, CC0); <a href="https://polyhaven.com/a/lakeside_night" target="_blank" rel="noopener">Poly Haven / Greg Zaal, Jarod Guest</a> (Lakeside Night, CC0). Adapted to muted grayscale, resized, seam/pole softened, darkened behind the board. No endorsement implied.</p>
 <div id="calibration" hidden><fieldset><legend>Glasses check · no prescribed settings</legend><label>Red level <input id="red" type="range" min="15" max="100" value="75"><output id="redValue">75%</output></label><label>Other level <input id="other" type="range" min="15" max="100" value="75"><output id="otherValue">75%</output></label><label>Red lens <select id="lens"><option value="left">Left eye</option><option value="right">Right eye</option></select></label><div class="cal-row"><span id="redSample" class="sample"></span><span>Shape test</span><span id="otherSample" class="sample"></span><span>Stripe test</span></div><label><input id="confirm" type="checkbox"> I checked both lenses separately; I can comfortably see the intended clue, and cross-talk is acceptable.</label></fieldset><p class="small">Adjust only for comfort and visibility. A color screen cannot guarantee eye isolation. If anything feels uncomfortable or confusing, switch to neutral or stop.</p></div>
 <div class="options" aria-label="Optional play settings"><label><input id="sound" type="checkbox"> Gentle interaction sounds</label><label><input id="music" type="checkbox"> Ambient garden music</label><button id="muteAll" aria-pressed="false">Mute all</button><label><input id="motion" type="checkbox" checked> Gentle bloom</label><label><input id="timed" type="checkbox"> Show time challenge and personal best</label></div>
 <p class="small">Every five matches you get a brief stage summary and then the next garden automatically. Timing is optional and never ends a round early. Music and sound are independently optional; both stop when paused or hidden.</p>
@@ -76,6 +78,7 @@ function xrChooseBackdrop(value){
  }
  backdrop=value;$('backdrop').value=value;$('gardenBoard').setAttribute('data-backdrop',value==='passthrough'?'black':value);
  $('backdropStatus').textContent='In-headset background: '+BACKDROP_NAMES[value]+'. Game board unchanged.';
+ requestPanorama(value);
  syncBackdropControls();backdropMenuUpdate(false);return true;
 }
 function xrBackdropAction(x,y){
@@ -95,7 +98,7 @@ function chooseBackdrop(value){
  if(backdrop==='passthrough'&&(!xrReady()||arSupported===false)){backdrop='black';unavailable=true}
  $('backdrop').value=backdrop;$('gardenBoard').setAttribute('data-backdrop',backdrop==='passthrough'?'black':backdrop);
  $('backdropStatus').textContent=unavailable?'Passthrough unavailable on this browser or headset. Black background selected.':backdrop==='passthrough'?'Black in the browser. Enter Quest AR to request headset passthrough; only transparent, binocular sessions are accepted.':backdrop==='black'?'Black surround. The game board stays opaque and unchanged.':'Static, muted scenery surrounds the unchanged game board. In VR the scene sits behind the board.';
- syncBackdropControls();
+ requestPanorama(backdrop);syncBackdropControls();
 }
 function availabilityText(){
  if(!window.isSecureContext)return 'Headset mode requires a secure HTTPS page. Open the hosted game in Meta Quest Browser. Use Start for ordinary screen play.';
@@ -190,7 +193,7 @@ function text(c,s,x,y,size=20,color='#d7e5dc',align='left'){c.fillStyle=color;c.
 function flower(c,x,y,i,filled,glow,neutral){const stem=neutral?'#6e9e83':'#9da7a0',petal=neutral?['#f5d5a2','#d9e9a7','#c2d5f1','#f1c3ca','#d1b9e8'][i]:'#d9e3dd';c.strokeStyle=stem;c.lineWidth=2;c.beginPath();c.moveTo(x,y+23);c.lineTo(x,y+3);c.stroke();c.fillStyle=stem;c.beginPath();c.arc(x-6,y+15,4,0,Math.PI*2);c.arc(x+6,y+11,4,0,Math.PI*2);c.fill();if(filled){const scale=.86+.14*(1-glow);for(let j=0;j<5;j++){const a=j*Math.PI*2/5-Math.PI/2;c.fillStyle=petal;c.beginPath();c.arc(x+Math.cos(a)*9*scale,y+Math.sin(a)*9*scale,6*scale,0,Math.PI*2);c.fill()}c.fillStyle=neutral?'#866f40':'#646d67';c.beginPath();c.arc(x,y,4.8,0,Math.PI*2);c.fill()}else{c.strokeStyle='#67736b';c.beginPath();c.arc(x,y,8,0,Math.PI*2);c.stroke();c.fillStyle='#748078';c.beginPath();c.arc(x,y,2.8,0,Math.PI*2);c.fill()}}
 function drawXRBackdropControls(c){
  const {x,y,w,h}=XR_BACKGROUND_BUTTON;
- if(!backdropMenuOpen){box(c,x,y,w,h,8,'#303834','#90a095');text(c,'BACKGROUND · '+BACKDROP_NAMES[backdrop].toUpperCase()+' ›',x+w/2,y+h/2,15,'#f3f8f4','center');return}
+ if(!backdropMenuOpen){box(c,x,y,w,h,8,'#303834','#90a095');const sceneName=BACKDROP_NAMES[backdrop].toUpperCase();const photoHint=isPanorama(backdrop)?(photoState==='failed'?' (BLACK)':photoTextureKind!==backdrop?' (LOADING)':''):'';text(c,sceneName+photoHint+' · BACKGROUND ›',x+w/2,y+h/2,photoHint?11:14,'#f3f8f4','center');return}
  box(c,35,20,615,111,13,'#18201c','#9eaca2');
  text(c,'BACKGROUND',47,39,17,'#f4faf5');box(c,573,24,65,27,7,'#37423b','#9eaca2');text(c,'CLOSE',605,37,12,'#f4faf5','center');
  for(const r of XR_BACKGROUND_CHOICES){const active=backdrop===r.name,available=r.name!=='passthrough'||xrBlend;
@@ -204,7 +207,7 @@ box(c,26,14,908,118,22,neutral?'#18372c':'#19201c',neutral?'#355b44':'#455049');
 // Narrow stems around the board frame leave every target and tile at its exact old position.
 for(const x of [15,945])for(let i=0;i<7;i++){const y=178+i*49;const dir=x<100?-1:1;c.strokeStyle=neutral?'#476d52':'#48564b';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y+28);c.lineTo(x,y-12);c.stroke();c.fillStyle=neutral?'#61806a':'#5b6a60';c.beginPath();c.arc(x+dir*4,y-2,3.5,0,Math.PI*2);c.arc(x-dir*4,y+10,3.5,0,Math.PI*2);c.fill()}
 
-text(c,'GARDEN PATH / RESCUE',54,35,17,neutral?'#b7ddbc':'#c7d1cb');text(c,running?'Find the matching seed':'Your little garden awaits',54,74,30,'#f4fff5');text(c,'Match shape + stripes',54,109,20,'#d1dfd4');
+text(c,'GARDEN PATH / RESCUE',54,35,17,neutral?'#b7ddbc':'#c7d1cb');if(xrActive&&m==='stereo'&&photoTextureKind===backdrop&&PHOTO_NAMES[backdrop]&&!backdropMenuOpen)text(c,PHOTO_NAMES[backdrop],640,35,15,'#bdbdbd','right');text(c,running?'Find the matching seed':'Your little garden awaits',54,74,30,'#f4fff5');text(c,'Match shape + stripes',54,109,20,'#d1dfd4');
 box(c,658,27,244,90,17,neutral?'#254638':'#282f2b',neutral?'#426a50':'#505b54');
 for(let i=0;i<5;i++){const x=684+i*47,y=61,glow=i===Math.min(garden-1,4)?1-bloomAge:0;flower(c,x,y,i,i<garden,glow,neutral)}
 text(c,(garden||0)+' / 5 · garden '+(stage),780,103,16,'#dce8df','center');
@@ -232,63 +235,122 @@ function transformPoint(m,x,y,z,w=1){return{x:m[0]*x+m[4]*y+m[8]*z+m[12]*w,y:m[1
 function anchor(viewer){const m=viewer.matrix;let forward={x:-m[8],z:-m[10]};let n=Math.hypot(forward.x,forward.z);if(n<.2){forward={x:0,z:-1};n=1}forward.x/=n;forward.z/=n;const right={x:-forward.z,z:forward.x};const p=viewer.position;let origin={x:p.x+forward.x*1.8,y:p.y,z:p.z+forward.z*1.8};return{origin,right,normal:{x:-forward.x,z:-forward.z},width:1.4,height:.875}}
 function rayHit(m,b){if(!b)return null;const pos=transformPoint(m,0,0,0),d=transformPoint(m,0,0,-1,0),den=d.x*b.normal.x+d.z*b.normal.z;if(Math.abs(den)<1e-6)return null;let t=((b.origin.x-pos.x)*b.normal.x+(b.origin.z-pos.z)*b.normal.z)/den;if(t<0)return null;let x=pos.x+d.x*t-b.origin.x,z=pos.z+d.z*t-b.origin.z,y=pos.y+d.y*t-b.origin.y;let u=(x*b.right.x+z*b.right.z)/b.width+.5,v=.5-y/b.height;if(u<0||u>1||v<0||v>1)return null;return {x:u*W,y:v*H}}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Shader failed');return s}
-function setupGL(transparent=false){const gcanvas=document.createElement('canvas');gl=gcanvas.getContext('webgl',{xrCompatible:true,alpha:transparent});backdropProgram=null;backdropBuffer=null;if(!gl)throw Error('WebGL unavailable');program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec3 a;attribute vec2 b;uniform mat4 m;varying vec2 uv;void main(){gl_Position=m*vec4(a,1.0);uv=b;}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 uv;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,uv);}'));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Shader link failed');aPosition=gl.getAttribLocation(program,'a');aUV=gl.getAttribLocation(program,'b');uMVP=gl.getUniformLocation(program,'m');uTex=gl.getUniformLocation(program,'t');buffer=gl.createBuffer();textures={};for(const eye of ['left','right']){textures[eye]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,textures[eye]);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}}
+function setupGL(transparent=false){const gcanvas=document.createElement('canvas');gl=gcanvas.getContext('webgl',{xrCompatible:true,alpha:transparent});backdropProgram=null;backdropBuffer=null;photoTexture=null;photoTextureKind=null;photoUniforms=null;if(!gl)throw Error('WebGL unavailable');program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec3 a;attribute vec2 b;uniform mat4 m;varying vec2 uv;void main(){gl_Position=m*vec4(a,1.0);uv=b;}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 uv;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,uv);}'));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Shader link failed');aPosition=gl.getAttribLocation(program,'a');aUV=gl.getAttribLocation(program,'b');uMVP=gl.getUniformLocation(program,'m');uTex=gl.getUniformLocation(program,'t');buffer=gl.createBuffer();textures={};for(const eye of ['left','right']){textures[eye]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,textures[eye]);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}}
 
-const BACKDROP_VERTEX='attribute vec2 p; varying vec2 q; void main(){q=p;gl_Position=vec4(p,0.999,1.0);}';
-const BACKDROP_FRAGMENT=`precision mediump float; varying vec2 q;
- uniform vec4 projection; uniform mat3 orientation; uniform int kind;
- void main(){
- vec3 d=normalize(orientation*vec3((q.x+projection.z)/projection.x,(q.y+projection.w)/projection.y,-1.0));
- float phi=atan(d.x,-d.z),h=d.y,l=0.018;
- if(kind==1){
-   float ridge=0.035+0.07*sin(phi*2.0)+0.035*cos(phi*5.0);
-   float ridge2=-0.11+0.05*sin(phi*3.0-0.6);
-   float sky=0.042+0.050*clamp(h+0.1,0.0,1.0);
-   l=mix(sky,0.038,smoothstep(-0.025,0.025,ridge-h));
-   l=mix(l,0.020,smoothstep(-0.025,0.025,ridge2-h));
- }else if(kind==2){
-   float band=pow(max(0.0,1.0-abs(h+0.16*sin(phi*2.0))),7.0);
-   float nebula=(0.5+0.5*cos(phi*3.0+2.0*h))*band;
-   l=0.015+0.060*nebula;
-   float a=pow(max(0.0,cos(phi*19.0+0.8*sin(17.0*h))*cos(25.0*h)),32.0);
-   l+=0.035*a;
- }else{
-   float ribbon=0.16+0.11*sin(2.0*phi)+0.06*cos(5.0*phi);
-   float glow=exp(-20.0*abs(h-ribbon));
-   float glow2=exp(-22.0*abs(h-ribbon-0.18));
-   l=0.015+0.079*glow+0.041*glow2;
+// The selected source only is decoded; no external image requests, no all-sky prefetch.
+const PHOTO_FILES={space:'space',aurora:'aurora',landscape:'landscape'};
+const PHOTO_NAMES={space:'ESO/S. Brunier · adapted',aurora:'ambientCG · CC0',landscape:'Poly Haven · CC0'};
+let photoSelection=null,photoState='idle',photoImage=null,photoGeneration=0,photoTexture=null,photoTextureKind=null,photoUniforms=null;
+function isPanorama(v){return Object.prototype.hasOwnProperty.call(PHOTO_FILES,v)}
+function publishPhotoState(){
+ const active=isPanorama(photoSelection);
+ $('panoramaCredit').hidden=!active;
+ $('gardenBoard').setAttribute('data-photo-ready',String(active&&photoState==='ready'));
+ if(!active)return;
+ if(photoState==='loading')$('backdropStatus').textContent='Loading '+BACKDROP_NAMES[photoSelection]+' photo. Black surround until ready; board unchanged.';
+ else if(photoState==='failed')$('backdropStatus').textContent='Photo unavailable. Black surround; switch backgrounds to retry.';
+ else if(photoState==='ready')$('backdropStatus').textContent='4K spherical photo, static and neutral; board unchanged.';
+}
+function requestPanorama(value){
+ const selected=isPanorama(value)?value:null;
+ if(selected===photoSelection&&photoState!=='failed'){publishPhotoState();return}
+ const generation=++photoGeneration;
+ if(photoImage){photoImage.onload=photoImage.onerror=null;photoImage.removeAttribute('src')}
+ photoSelection=selected;photoImage=null;photoState=selected?'loading':'idle';publishPhotoState();
+ if(!selected)return;
+ const image=new Image();image.decoding='async';
+ image.onload=()=>{if(generation!==photoGeneration||photoSelection!==selected)return;
+   if(image.naturalWidth!==4096||image.naturalHeight!==2048){photoState='failed';photoImage=null}
+   else{photoState='ready';photoImage=image}publishPhotoState();};
+ image.onerror=()=>{if(generation!==photoGeneration||photoSelection!==selected)return;photoState='failed';photoImage=null;publishPhotoState()};
+ photoImage=image;image.src='panoramas/'+PHOTO_FILES[selected]+'-4096.webp';
+}
+function releasePhotoTexture(){
+ if(photoTexture&&gl&&!gl.isContextLost())gl.deleteTexture(photoTexture);
+ photoTexture=null;photoTextureKind=null;
+}
+function syncPhotoTexture(){
+ if(photoTextureKind!==photoSelection)releasePhotoTexture();
+ if(!isPanorama(backdrop)||photoSelection!==backdrop||photoState!=='ready'||!photoImage)return false;
+ if(photoTexture)return true;
+ let texture=null;
+ try{
+   const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+   if(max<2048)throw Error('Texture limit');
+   let image=photoImage;
+   if(max<4096){const reduced=document.createElement('canvas');reduced.width=2048;reduced.height=1024;
+     reduced.getContext('2d',{alpha:false}).drawImage(image,0,0,2048,1024);image=reduced;}
+   texture=gl.createTexture();if(!texture)throw Error('Texture unavailable');
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.generateMipmap(gl.TEXTURE_2D);
+   if(gl.getError()!==gl.NO_ERROR)throw Error('Photo texture upload');
+   photoTexture=texture;photoTextureKind=photoSelection;return true;
+ }catch(e){
+   if(texture&&!gl.isContextLost())gl.deleteTexture(texture);
+   photoState='failed';photoImage=null;publishPhotoState();return false;
  }
- gl_FragColor=vec4(vec3(clamp(l,0.0,0.12)),1.0);
- }`;
+}
+const BACKDROP_VERTEX='attribute vec2 p; varying vec2 q; void main(){q=p;gl_Position=vec4(p,0.999,1.0);}';
+const BACKDROP_FRAGMENT=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 q; uniform vec4 projection; uniform mat3 orientation;
+uniform sampler2D photo; uniform vec3 quietDirection;
+void main(){
+ vec3 d=normalize(orientation*vec3((q.x+projection.z)/projection.x,(q.y+projection.w)/projection.y,-1.0));
+ // Same infinite-distance scene for corresponding rays in both eyes; camera translation deliberately absent.
+ vec2 uv=vec2(fract(atan(d.x,-d.z)/6.28318530718+0.5),0.5-asin(clamp(d.y,-1.0,1.0))/3.14159265359);
+ float luminance=texture2D(photo,uv).r;
+ // Match the previous procedural renderer's absolute 0.12 channel cap; attenuate the board facing direction.
+ float quiet=mix(1.0,0.42,smoothstep(0.54,0.91,dot(d,quietDirection)));
+ float l=clamp((0.006+0.114*pow(luminance,0.76))*quiet,0.0,0.12);
+ gl_FragColor=vec4(vec3(l),1.0);
+}`;
 function setupBackdropGL(selection=backdrop){
- if(!['landscape','space','aurora'].includes(selection)||backdropProgram)return;
- backdropProgram=gl.createProgram();gl.attachShader(backdropProgram,shader(gl.VERTEX_SHADER,BACKDROP_VERTEX));
- gl.attachShader(backdropProgram,shader(gl.FRAGMENT_SHADER,BACKDROP_FRAGMENT));gl.linkProgram(backdropProgram);
- if(!gl.getProgramParameter(backdropProgram,gl.LINK_STATUS))throw Error('Backdrop unavailable');
- backdropBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,backdropBuffer);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ if(!isPanorama(selection)||backdropProgram)return;
+ let p=null,b=null,vs=null,fs=null;
+ try{
+   p=gl.createProgram();vs=shader(gl.VERTEX_SHADER,BACKDROP_VERTEX);fs=shader(gl.FRAGMENT_SHADER,BACKDROP_FRAGMENT);
+   gl.attachShader(p,vs);gl.attachShader(p,fs);gl.linkProgram(p);
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error('Backdrop unavailable');
+   b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+   photoUniforms={attr:gl.getAttribLocation(p,'p'),projection:gl.getUniformLocation(p,'projection'),orientation:gl.getUniformLocation(p,'orientation'),photo:gl.getUniformLocation(p,'photo'),quiet:gl.getUniformLocation(p,'quietDirection')};
+   backdropProgram=p;backdropBuffer=b;
+ }catch(e){if(b)gl.deleteBuffer(b);if(p)gl.deleteProgram(p);throw e}
+ finally{if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs)}
+}
+function validPanoramaView(v){
+ const p=v?.projectionMatrix,m=v?.transform?.matrix;
+ return p?.length===16&&m?.length===16&&[...p,...m].every(Number.isFinite)&&Math.abs(p[0])>=1e-6&&Math.abs(p[5])>=1e-6;
 }
 function drawBackdrop(v,vp){
- if(!backdropProgram||!backdropBuffer)return;
- const p=v.projectionMatrix,m=v.transform?.matrix;
- if(!p||!m||p.length!==16||m.length!==16||![...p,...m].every(Number.isFinite)||Math.abs(p[0])<1e-6||Math.abs(p[5])<1e-6)return;
+ if(!backdropProgram||!backdropBuffer||!photoTexture||photoTextureKind!==backdrop||!boardPose||!validPanoramaView(v))return;
+ const p=v.projectionMatrix,m=v.transform.matrix;
  gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
  gl.useProgram(backdropProgram);gl.bindBuffer(gl.ARRAY_BUFFER,backdropBuffer);
- const attr=gl.getAttribLocation(backdropProgram,'p');gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,8,0);
- gl.uniform4f(gl.getUniformLocation(backdropProgram,'projection'),p[0],p[5],p[8],p[9]);
- gl.uniformMatrix3fv(gl.getUniformLocation(backdropProgram,'orientation'),false,new Float32Array([m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]]));
- gl.uniform1i(gl.getUniformLocation(backdropProgram,'kind'),{landscape:1,space:2,aurora:3}[backdrop]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
- gl.disableVertexAttribArray(attr);
+ const attr=photoUniforms.attr;gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,8,0);
+ gl.uniform4f(photoUniforms.projection,p[0],p[5],p[8],p[9]);
+ gl.uniformMatrix3fv(photoUniforms.orientation,false,new Float32Array([m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]]));
+ gl.uniform3f(photoUniforms.quiet,-boardPose.normal.x,0,-boardPose.normal.z);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,photoTexture);gl.uniform1i(photoUniforms.photo,0);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disableVertexAttribArray(attr);
 }
 
 function setBoardVertices(b){const p=(u,v)=>[b.origin.x+b.right.x*u*b.width,b.origin.y+v*b.height,b.origin.z+b.right.z*u*b.width,u+.5,.5-v];const tr=p(.5,.5),tl=p(-.5,.5),br=p(.5,-.5),bl=p(-.5,-.5);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...tl,...bl,...tr,...tr,...bl,...br]),gl.STATIC_DRAW)}
 function clearStereo(valid=false){gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,clearAlpha(xrBlend&&backdrop==='passthrough',valid));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
 function invalidateXR(){latestValidViews=false;latestPresentedChallenge=null;latestPresentedPlayable=false;pointer=null;stageTick=null;stopAudio()}
-function frame(_,f){if(!session||f.session!==session)return;latestValidViews=false;latestPresentedChallenge=null;latestPresentedPlayable=false;try{session.requestAnimationFrame(frame);clearStereo();if(gl.isContextLost()||gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){invalidateXR();return}if(!xrActive||!running||!reference||session.visibilityState!=='visible'){invalidateXR();return}const pose=f.getViewerPose(reference);if(!pose||!validViews([...pose.views])){invalidateXR();return}const vps=[...pose.views].map(v=>layer.getViewport(v));if(!validViewports(vps,layer.framebufferWidth,layer.framebufferHeight)){invalidateXR();return}if(xrBlend&&!alphaBlendSafe(session,gl)){invalidateXR();return}if(xrBlend&&backdrop==='passthrough')clearStereo(true);else if(['landscape','space','aurora'].includes(backdrop)&&backdropProgram){for(const [i,v] of [...pose.views].entries())drawBackdrop(v,vps[i])}if(!boardPose){boardPose=anchor(pose.transform);setBoardVertices(boardPose)}pointer=null;for(const i of session.inputSources){const p=f.getPose(i.targetRaySpace,reference);if(p){const h=rayHit(p.transform.matrix,boardPose);if(h){pointer=h;let idx=hit(h.x,h.y);if(idx>=0&&!backdropMenuOpen)focus=idx;break}}}draw();gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(aPosition);gl.enableVertexAttribArray(aUV);gl.vertexAttribPointer(aPosition,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(aUV,2,gl.FLOAT,false,20,12);for(const [index,v] of [...pose.views].entries()){const vp=vps[index];gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,textures[v.eye]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,eyeCanvas[v.eye]);gl.uniform1i(uTex,0);gl.uniformMatrix4fv(uMVP,false,multiply(v.projectionMatrix,v.transform.inverse.matrix));gl.drawArrays(gl.TRIANGLES,0,6)}if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){clearStereo();invalidateXR();return}latestValidViews=true;latestPresentedChallenge=challenge;latestPresentedPlayable=!paused&&!stageSummary&&!backdropMenuOpen;if(!backdropMenuOpen){beginClock();advanceVisual()}startMusic()}catch(e){invalidateXR();try{clearStereo()}catch(_){} }}
-function xrEnd(s){endedSessions.add(s);if(session!==s)return;++xrEpoch;session=null;xrActive=false;xrBlend=false;backdropMenuOpen=false;backdropMenuHint='';reference=null;boardPose=null;invalidateXR();running=false;challenge=null;garden=0;clearRun();$('mode').disabled=false;$('start').disabled=false;syncBackdropControls();report('VR stopped. Choose a display and Start when ready.');}
+function frame(_,f){if(!session||f.session!==session)return;latestValidViews=false;latestPresentedChallenge=null;latestPresentedPlayable=false;try{session.requestAnimationFrame(frame);clearStereo();if(gl.isContextLost()||gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){invalidateXR();return}if(!xrActive||!running||!reference||session.visibilityState!=='visible'){invalidateXR();return}const pose=f.getViewerPose(reference);if(!pose||!validViews([...pose.views])){invalidateXR();return}const vps=[...pose.views].map(v=>layer.getViewport(v));if(!validViewports(vps,layer.framebufferWidth,layer.framebufferHeight)){invalidateXR();return}if(xrBlend&&!alphaBlendSafe(session,gl)){invalidateXR();return}if(!boardPose){boardPose=anchor(pose.transform);setBoardVertices(boardPose)}if(xrBlend&&backdrop==='passthrough'){releasePhotoTexture();clearStereo(true)}else if(syncPhotoTexture()&&backdropProgram&&[...pose.views].every(validPanoramaView)){for(const [i,v] of [...pose.views].entries())drawBackdrop(v,vps[i])}pointer=null;for(const i of session.inputSources){const p=f.getPose(i.targetRaySpace,reference);if(p){const h=rayHit(p.transform.matrix,boardPose);if(h){pointer=h;let idx=hit(h.x,h.y);if(idx>=0&&!backdropMenuOpen)focus=idx;break}}}draw();gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(aPosition);gl.enableVertexAttribArray(aUV);gl.vertexAttribPointer(aPosition,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(aUV,2,gl.FLOAT,false,20,12);for(const [index,v] of [...pose.views].entries()){const vp=vps[index];gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,textures[v.eye]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,eyeCanvas[v.eye]);gl.uniform1i(uTex,0);gl.uniformMatrix4fv(uMVP,false,multiply(v.projectionMatrix,v.transform.inverse.matrix));gl.drawArrays(gl.TRIANGLES,0,6)}if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){clearStereo();invalidateXR();return}latestValidViews=true;latestPresentedChallenge=challenge;latestPresentedPlayable=!paused&&!stageSummary&&!backdropMenuOpen;if(!backdropMenuOpen){beginClock();advanceVisual()}startMusic()}catch(e){invalidateXR();try{clearStereo()}catch(_){} }}
+function xrEnd(s){endedSessions.add(s);if(session!==s)return;releasePhotoTexture();++xrEpoch;session=null;xrActive=false;xrBlend=false;backdropMenuOpen=false;backdropMenuHint='';reference=null;boardPose=null;invalidateXR();running=false;challenge=null;garden=0;clearRun();$('mode').disabled=false;$('start').disabled=false;syncBackdropControls();report('VR stopped. Choose a display and Start when ready.');}
 async function enterXR(){if(session||xrPending!==null)return;const wantAR=backdrop==='passthrough';
  if(!xrReady()||(!wantAR&&vrSupported===false)||(wantAR&&arSupported!==true)){explainXR(availabilityText());return}
- const epoch=++xrEpoch;xrPending=epoch;backdropMenuOpen=false;backdropMenuHint='';syncBackdropControls();explainXR(wantAR?'Requesting headset AR passthrough…':'Requesting headset VR…');let s=null,failureText=null;const current=()=>epoch===xrEpoch&&xrPending===epoch&&(session===null||session===s);const endOwned=async()=>{if(s)await xrRequestEnd(s)};try{xrBlend=false;setupGL(wantAR);if(!wantAR)setupBackdropGL();const localGL=gl;s=await navigator.xr.requestSession(wantAR?'immersive-ar':'immersive-vr',{requiredFeatures:['local']});if(!current()){if(!session){session=s;s.addEventListener('end',()=>xrEnd(s),{once:true})}await endOwned();return}session=s;s.addEventListener('end',()=>xrEnd(s),{once:true});s.addEventListener('visibilitychange',()=>{if(session===s&&s.visibilityState!=='visible'&&running){invalidateXR();togglePause(true)}});await localGL.makeXRCompatible();if(!current()||session!==s){await endOwned();return}if(wantAR&&!alphaBlendSafe(s,localGL))throw Error('Transparent AR unavailable');const localLayer=wantAR?new XRWebGLLayer(s,localGL,{alpha:true}):new XRWebGLLayer(s,localGL);s.updateRenderState({baseLayer:localLayer});const localRef=await s.requestReferenceSpace('local');if(!current()||session!==s){await endOwned();return}layer=localLayer;reference=localRef;xrBlend=wantAR;localRef.addEventListener('reset',()=>{if(session!==s||reference!==localRef)return;boardPose=null;invalidateXR()});xrActive=true;mode='neutral';$('mode').value='neutral';$('calibration').hidden=true;$('mode').disabled=true;$('start').disabled=true;running=true;resetRun();feedback='Find both matching clues. Use an input ray and select.';s.addEventListener('select',e=>{if(session!==s||reference!==localRef||!xrActive||!latestValidViews||!boardPose||!running||s.visibilityState!=='visible')return;try{const v=e.frame.getViewerPose(localRef);if(!v||!validViews([...v.views])){invalidateXR();return}const vps=[...v.views].map(view=>localLayer.getViewport(view));if(!validViewports(vps,localLayer.framebufferWidth,localLayer.framebufferHeight)){invalidateXR();return}let p=e.frame.getPose(e.inputSource.targetRaySpace,localRef);if(!p)return;const h=rayHit(p.transform.matrix,boardPose);if(h){if(hit(h.x,h.y)>=0&&(!latestPresentedPlayable||latestPresentedChallenge!==challenge))return;boardAction(h.x,h.y)}}catch(e){invalidateXR()}});s.requestAnimationFrame(frame);if(wantAR)$('backdropStatus').textContent='Transparent AR session accepted. The game board stays opaque. Physical passthrough remains headset-dependent.';explainXR(wantAR?'Headset AR session active.':'Headset VR session active.');report('VR active. Stay seated; choose at your pace.')}catch(e){const owned=current();if(s){await endOwned()}if(owned&&xrPending===epoch&&(!session||session===s)){failureText=xrErrorText(e,wantAR);report(wantAR?'Passthrough could not be confirmed. Black fallback; choose Start or retry VR.':'Immersive stereo unavailable. Use neutral practice.');if(wantAR){backdrop='black';$('backdrop').value='black';$('gardenBoard').setAttribute('data-backdrop','black');$('backdropStatus').textContent='Passthrough unavailable. Using black background.'}}}finally{if(xrPending===epoch)xrPending=null;syncBackdropControls();if(failureText)explainXR(failureText)}}
+ const epoch=++xrEpoch;xrPending=epoch;backdropMenuOpen=false;backdropMenuHint='';syncBackdropControls();explainXR(wantAR?'Requesting headset AR passthrough…':'Requesting headset VR…');let s=null,failureText=null;const current=()=>epoch===xrEpoch&&xrPending===epoch&&(session===null||session===s);const endOwned=async()=>{if(s)await xrRequestEnd(s)};try{xrBlend=false;setupGL(wantAR);if(!wantAR){try{setupBackdropGL()}catch(_){backdropProgram=null;backdropBuffer=null;photoState='failed';publishPhotoState()}}const localGL=gl;s=await navigator.xr.requestSession(wantAR?'immersive-ar':'immersive-vr',{requiredFeatures:['local']});if(!current()){if(!session){session=s;s.addEventListener('end',()=>xrEnd(s),{once:true})}await endOwned();return}session=s;s.addEventListener('end',()=>xrEnd(s),{once:true});s.addEventListener('visibilitychange',()=>{if(session===s&&s.visibilityState!=='visible'&&running){invalidateXR();togglePause(true)}});await localGL.makeXRCompatible();if(!current()||session!==s){await endOwned();return}if(wantAR&&!alphaBlendSafe(s,localGL))throw Error('Transparent AR unavailable');const localLayer=wantAR?new XRWebGLLayer(s,localGL,{alpha:true}):new XRWebGLLayer(s,localGL);s.updateRenderState({baseLayer:localLayer});const localRef=await s.requestReferenceSpace('local');if(!current()||session!==s){await endOwned();return}layer=localLayer;reference=localRef;xrBlend=wantAR;localRef.addEventListener('reset',()=>{if(session!==s||reference!==localRef)return;boardPose=null;invalidateXR()});xrActive=true;mode='neutral';$('mode').value='neutral';$('calibration').hidden=true;$('mode').disabled=true;$('start').disabled=true;running=true;resetRun();feedback='Find both matching clues. Use an input ray and select.';s.addEventListener('select',e=>{if(session!==s||reference!==localRef||!xrActive||!latestValidViews||!boardPose||!running||s.visibilityState!=='visible')return;try{const v=e.frame.getViewerPose(localRef);if(!v||!validViews([...v.views])){invalidateXR();return}const vps=[...v.views].map(view=>localLayer.getViewport(view));if(!validViewports(vps,localLayer.framebufferWidth,localLayer.framebufferHeight)){invalidateXR();return}let p=e.frame.getPose(e.inputSource.targetRaySpace,localRef);if(!p)return;const h=rayHit(p.transform.matrix,boardPose);if(h){if(hit(h.x,h.y)>=0&&(!latestPresentedPlayable||latestPresentedChallenge!==challenge))return;boardAction(h.x,h.y)}}catch(e){invalidateXR()}});s.requestAnimationFrame(frame);if(wantAR)$('backdropStatus').textContent='Transparent AR session accepted. The game board stays opaque. Physical passthrough remains headset-dependent.';explainXR(wantAR?'Headset AR session active.':'Headset VR session active.');report('VR active. Stay seated; choose at your pace.')}catch(e){const owned=current();if(s){await endOwned()}if(owned&&xrPending===epoch&&(!session||session===s)){failureText=xrErrorText(e,wantAR);report(wantAR?'Passthrough could not be confirmed. Black fallback; choose Start or retry VR.':'Immersive stereo unavailable. Use neutral practice.');if(wantAR){backdrop='black';$('backdrop').value='black';$('gardenBoard').setAttribute('data-backdrop','black');$('backdropStatus').textContent='Passthrough unavailable. Using black background.'}}}finally{if(xrPending===epoch)xrPending=null;syncBackdropControls();if(failureText)explainXR(failureText)}}
 $('xr').addEventListener('click',enterXR);
 if(xrReady()&&typeof navigator.xr.isSessionSupported==='function'){
  Promise.resolve().then(()=>navigator.xr.isSessionSupported('immersive-vr')).then(s=>{vrSupported=s===true;syncBackdropControls()}).catch(()=>{vrSupported=null;syncBackdropControls()});
@@ -297,5 +359,5 @@ if(xrReady()&&typeof navigator.xr.isSessionSupported==='function'){
 chooseBackdrop('black');
 loadHistory();updateCalibration();draw();
 // Pure functions are intentionally inspectable for deterministic offline regression.
-window.GardenPrototype={newChallenge,correct,clueCandidates,colorsFor,tileRect,hit,nextFocus,validViews,validViewports,anchor,rayHit,multiply,drawBoard,alphaBlendSafe,clearAlpha,chooseBackdrop,getBackdrop:()=>({backdrop,xrBlend,vrSupported,arSupported,menuOpen:backdropMenuOpen,menuHint:backdropMenuHint}),getState:()=>({mode,running,focus,garden,round,challenge,feedback,xrActive,matchCount,streak,timedRun,challengeResult,elapsedMs,bloomAge,soundOn,musicOn,masterMuted,paused,stage,attempts,stageSummary,stageMs,summaryMs,historyCount:history.length+localRows.length})};
+window.GardenPrototype={getPanorama:()=>({selection:photoSelection,state:photoState,textureKind:photoTextureKind}),newChallenge,correct,clueCandidates,colorsFor,tileRect,hit,nextFocus,validViews,validViewports,anchor,rayHit,multiply,drawBoard,alphaBlendSafe,clearAlpha,chooseBackdrop,getBackdrop:()=>({backdrop,xrBlend,vrSupported,arSupported,menuOpen:backdropMenuOpen,menuHint:backdropMenuHint}),getState:()=>({mode,running,focus,garden,round,challenge,feedback,xrActive,matchCount,streak,timedRun,challengeResult,elapsedMs,bloomAge,soundOn,musicOn,masterMuted,paused,stage,attempts,stageSummary,stageMs,summaryMs,historyCount:history.length+localRows.length})};
 </script></body></html>
