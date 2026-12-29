@@ -22,9 +22,9 @@ body{background:#060707}
 #backdropStatus{flex:1 1 220px;margin:0;color:#d9e5dd}
 section[aria-label="Garden board"]{background:#080909;border-color:#526059}
 section[aria-label="Garden board"][data-photo-ready="true"]{background-color:#050505;background-position:center;background-size:cover;background-repeat:no-repeat}
-section[aria-label="Garden board"][data-display="neutral"][data-backdrop="landscape"][data-photo-ready="true"]{background-image:url(panoramas/landscape-screen.webp?v=natural-color-20261229)}
-section[aria-label="Garden board"][data-display="neutral"][data-backdrop="space"][data-photo-ready="true"]{background-image:url(panoramas/space-screen.webp?v=natural-color-20261229)}
-section[aria-label="Garden board"][data-display="neutral"][data-backdrop="aurora"][data-photo-ready="true"]{background-image:url(panoramas/aurora-screen.webp?v=natural-color-20261229)}
+section[aria-label="Garden board"][data-display="neutral"][data-backdrop="landscape"][data-photo-ready="true"]{background-image:url(panoramas/landscape-screen.webp?v=selected-scenes-20261229)}
+section[aria-label="Garden board"][data-display="neutral"][data-backdrop="space"][data-photo-ready="true"]{background-image:url(panoramas/space-screen.webp?v=selected-scenes-20261229)}
+section[aria-label="Garden board"][data-display="neutral"][data-backdrop="aurora"][data-photo-ready="true"]{background-image:url(panoramas/aurora-screen.webp?v=selected-scenes-20261229)}
 section[aria-label="Garden board"]:is([data-backdrop="landscape"],[data-backdrop="space"],[data-backdrop="aurora"]){padding:clamp(13px,3.5vw,42px)}
 </style></head>
 <body><main>
@@ -34,7 +34,7 @@ section[aria-label="Garden board"]:is([data-backdrop="landscape"],[data-backdrop
 <h2>Choose how to play</h2><div class="controls"><label for="mode">Display <select id="mode"><option value="neutral">Neutral practice</option><option value="rg">Red / green glasses</option><option value="rb">Red / blue glasses</option></select></label><button id="start" class="primary">Start / restart</button><button id="xr" aria-describedby="xrAvailability">Enter Quest VR</button><button id="pause" disabled aria-pressed="false">Pause</button><button id="end">Stop</button></div>
 <p id="xrAvailability" class="small" role="status" aria-live="polite">Checking headset support. Browser play is available with Start.</p>
 <div class="backdrop-settings"><label for="backdrop">Background <select id="backdrop" aria-describedby="backdropStatus"><option value="black">Black (default)</option><option value="passthrough">Passthrough (Quest AR)</option><option value="landscape">Calm landscape</option><option value="space">Space</option><option value="aurora">Aurora</option></select></label><p id="backdropStatus" class="small" role="status" aria-live="polite">Black surround. The game board stays opaque and unchanged.</p></div>
-<p id="panoramaCredit" class="small" hidden>Sky photographs: <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a> (Milky Way, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>); <a href="https://ambientcg.com/a/NightSkyHDRI004" target="_blank" rel="noopener">ambientCG Night Sky HDRI 004</a> (Aurora, CC0); <a href="https://polyhaven.com/a/lakeside_night" target="_blank" rel="noopener">Poly Haven / Greg Zaal, Jarod Guest</a> (Lakeside Night, CC0). Adapted to natural-color sRGB, resized and seam/pole softened. No endorsement implied.</p>
+<p id="panoramaCredit" class="small" hidden>Backgrounds: Earth Orbit is an illustrative composite of <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/" target="_blank" rel="noopener">NASA Blue Marble</a> and <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noopener">ESO/S. Brunier</a> (Milky Way, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), rotated, resized and blended with an illustrated atmosphere; <a href="https://ambientcg.com/a/NightSkyHDRI004" target="_blank" rel="noopener">ambientCG Night Sky HDRI 004</a> (Aurora, CC0); <a href="https://polyhaven.com/a/qwantani_sunset" target="_blank" rel="noopener">Poly Haven / Greg Zaal, Jarod Guest</a> (Qwantani Sunset, CC0). Photos adapted to sRGB, resized and seam/pole softened. No endorsement implied.</p>
 <div id="calibration" hidden><fieldset><legend>Glasses check · no prescribed settings</legend><label>Red level <input id="red" type="range" min="15" max="100" value="75"><output id="redValue">75%</output></label><label>Other level <input id="other" type="range" min="15" max="100" value="75"><output id="otherValue">75%</output></label><label>Red lens <select id="lens"><option value="left">Left eye</option><option value="right">Right eye</option></select></label><div class="cal-row"><span id="redSample" class="sample"></span><span>Shape test</span><span id="otherSample" class="sample"></span><span>Stripe test</span></div><label><input id="confirm" type="checkbox"> I checked both lenses separately; I can comfortably see the intended clue, and cross-talk is acceptable.</label></fieldset><p class="small">Adjust only for comfort and visibility. A color screen cannot guarantee eye isolation. If anything feels uncomfortable or confusing, switch to neutral or stop.</p></div>
 <div class="options" aria-label="Optional play settings"><label><input id="sound" type="checkbox"> Gentle interaction sounds</label><label><input id="music" type="checkbox"> Ambient garden music</label><button id="muteAll" aria-pressed="false">Mute all</button><label><input id="motion" type="checkbox" checked> Gentle bloom</label><label><input id="timed" type="checkbox"> Show time challenge and personal best</label></div>
 <p class="small">Every five matches you get a brief stage summary and then the next garden automatically. Timing is optional and never ends a round early. Music and sound are independently optional; both stop when paused or hidden.</p>
@@ -239,7 +239,7 @@ function setupGL(transparent=false){const gcanvas=document.createElement('canvas
 
 // The selected source only is decoded; no external image requests, no all-sky prefetch.
 const PHOTO_FILES={space:'space',aurora:'aurora',landscape:'landscape'};
-const PHOTO_NAMES={space:'ESO/S. Brunier · adapted',aurora:'ambientCG · CC0',landscape:'Poly Haven · CC0'};
+const PHOTO_NAMES={space:'NASA + ESO/S. Brunier · composite',aurora:'ambientCG · CC0',landscape:'Poly Haven · CC0'};
 let photoSelection=null,photoState='idle',photoImage=null,photoGeneration=0,photoTexture=null,photoTextureKind=null,photoUniforms=null;
 function isPanorama(v){return Object.prototype.hasOwnProperty.call(PHOTO_FILES,v)}
 function publishPhotoState(){
@@ -263,7 +263,7 @@ function requestPanorama(value){
    if(image.naturalWidth!==4096||image.naturalHeight!==2048){photoState='failed';photoImage=null}
    else{photoState='ready';photoImage=image}publishPhotoState();};
  image.onerror=()=>{if(generation!==photoGeneration||photoSelection!==selected)return;photoState='failed';photoImage=null;publishPhotoState()};
- photoImage=image;image.src='panoramas/'+PHOTO_FILES[selected]+'-4096.webp?v=natural-color-20261229';
+ photoImage=image;image.src='panoramas/'+PHOTO_FILES[selected]+'-4096.webp?v=selected-scenes-20261229';
 }
 function releasePhotoTexture(){
  if(photoTexture&&gl&&!gl.isContextLost())gl.deleteTexture(photoTexture);
