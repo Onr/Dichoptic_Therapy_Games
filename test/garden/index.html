@@ -23,6 +23,7 @@ body{background:#060707}
 section[aria-label="Garden board"]{background:#080909;border-color:#526059}
 .play-actions{gap:10px}.play-actions #xr{background:#2c4640;border-color:#85b29f;font-weight:700}.play-settings{border:1px solid #55756a;border-radius:14px;margin:10px 0 0;background:#13231d}.play-settings summary{padding:12px 16px;cursor:pointer;font-weight:740;min-height:48px;color:#e8f6ee}.play-settings summary:focus-visible{outline:3px solid #e0d98a;outline-offset:2px}.play-settings summary span{font-weight:400;font-size:12px;color:#bcd5c8;margin-left:8px}.settings-body{padding:4px 16px 14px}.reverse-option{display:flex;align-items:flex-start;flex-wrap:nowrap;margin:16px 0 10px;padding:12px;background:#1b3329;border:1px solid #52705f;border-radius:12px;gap:10px}.reverse-option input{flex:none;width:20px;height:20px;accent-color:#c2e8ad}.reverse-option span{min-width:0}.reverse-option small{display:block;margin-top:3px;color:#c5d9cf;line-height:1.45}.play-settings:not([open]) .settings-body{display:none}
 section[aria-label="Garden board"][data-photo-ready="true"]{background-color:#050505;background-position:center;background-size:cover;background-repeat:no-repeat}
+#gardenBoard[data-display="neutral"][data-photo-ready="true"] .game-guide{background:#080909;border-radius:8px;box-shadow:0 0 0 3px #080909}
 section[aria-label="Garden board"][data-display="neutral"][data-backdrop="landscape"][data-photo-ready="true"]{background-image:url(panoramas/landscape-screen.webp?v=selected-scenes-20261229)}
 section[aria-label="Garden board"][data-display="neutral"][data-backdrop="space"][data-photo-ready="true"]{background-image:url(panoramas/space-screen.webp?v=selected-scenes-20261229)}
 section[aria-label="Garden board"][data-display="neutral"][data-backdrop="aurora"][data-photo-ready="true"]{background-image:url(panoramas/aurora-screen.webp?v=selected-scenes-20261229)}
@@ -104,6 +105,8 @@ function xrBackdropAction(x,y){
  return true;
 }
 const xrReady=()=>Boolean(window.isSecureContext&&navigator.xr&&typeof navigator.xr.requestSession==='function');
+const canRequestXR=()=>xrReady()&&(backdrop==='passthrough'?arSupported===true:vrSupported!==false);
+let checkingVR=false,checkingAR=false;
 function chooseBackdrop(value){
  if(xrActive||session||xrPending!==null){$('backdrop').value=backdrop;return}
  backdrop=BACKDROPS.includes(value)?value:'black';
@@ -118,24 +121,21 @@ function availabilityText(){
  if(!xrReady())return 'This browser does not expose WebXR. Open the hosted game in Meta Quest Browser. Use Start for ordinary screen play.';
  if(backdrop==='passthrough'){
    if(arSupported===false)return 'This browser does not support immersive AR passthrough. Choose Black and try Enter Quest VR, or use Start.';
-   if(arSupported!==true)return 'Checking immersive AR support. Choose Black for VR while checking.';
+   if(arSupported!==true)return checkingAR?'Checking immersive AR support. Choose Black for VR while checking.':'Could not confirm immersive AR support. Choose Black for VR or use Start.';
    return 'Enter Quest AR requests headset passthrough. A transparent binocular session must be accepted.';
  }
  if(vrSupported===false)return 'Immersive VR is unavailable here. Open the hosted game in Meta Quest Browser (headset, not desktop). Use Start for screen play.';
- if(vrSupported!==true)return 'Checking immersive VR support. You can press Enter Quest VR now to request a session directly.';
+ if(vrSupported!==true)return (checkingVR?'Checking immersive VR support.':'Immersive VR support is unknown.')+' You can press Enter Quest VR now to request a session directly.';
  return 'Headset VR is supported. Press Enter Quest VR and accept the headset permission if requested.';
 }
 function syncBackdropControls(){
  const busy=Boolean(session||xrActive||xrPending!==null);
  $('backdrop').disabled=busy;
- // Keep the entry control actionable even on unsupported desktop/file browsers.
- // Only disable it while a headset session is starting or active.
- $('xr').disabled=busy;
+ $('xr').disabled=busy||!canRequestXR();
  $('xr').textContent=backdrop==='passthrough'?'Enter Quest AR':'Enter Quest VR';
- $('xr').title=backdrop==='passthrough'?'Requires immersive AR with transparent headset composition.':'Request immersive VR or show how to open it.';
- if(!busy)$('xrAvailability').textContent=availabilityText();
+ if(!busy)explainXR(availabilityText());
 }
-function explainXR(text){$('xrAvailability').textContent=text}
+function explainXR(text){$('xr').title=text;$('xrAvailability').textContent=text}
 function xrErrorText(error,wantAR){
  if(error?.name==='NotAllowedError'||error?.name==='SecurityError')return 'Headset permission was not granted. Press Enter again and accept the headset prompt, or use Start.';
  if(error?.name==='InvalidStateError')return 'Another immersive session may be active. Leave it in the headset and then press Enter again.';
@@ -178,7 +178,7 @@ async function setMusic(enabled){++audioEpoch;musicOn=Boolean(enabled);$('music'
 function playEffect(kind){if(!soundOn||!audioAllowed()||!audioCtx||audioCtx.state!=='running')return;try{cancelSound();const duration=kind==='complete'?.34:kind==='match'?.18:.07,n=Math.floor(audioCtx.sampleRate*duration),b=audioCtx.createBuffer(1,n,audioCtx.sampleRate),a=b.getChannelData(0);const f=kind==='click'?420:kind==='match'?510:390;for(let i=0;i<n;i++){const t=i/audioCtx.sampleRate,x=i/n,env=Math.min(1,x*18)*Math.exp(-3.8*x)*Math.min(1,(1-x)*8);a[i]=env*(.72*Math.sin(2*Math.PI*f*t)+.18*Math.sin(2*Math.PI*(f*1.5)*t))}const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();source.buffer=b;gain.gain.value=.055;source.connect(gain);gain.connect(audioCtx.destination);activeSound=source;source.onended=()=>{if(activeSound===source)activeSound=null;try{source.disconnect();gain.disconnect()}catch(_){}};source.start()}catch(_){cancelSound()}}
 function startMusic(){if(activeMusic||!musicOn||!audioAllowed()||!audioCtx||audioCtx.state!=='running')return;try{if(!musicBuffer){const sr=audioCtx.sampleRate,seconds=24,n=Math.floor(sr*seconds);musicBuffer=audioCtx.createBuffer(1,n,sr);const a=musicBuffer.getChannelData(0),tones=[[130.81,196,261.63],[146.83,220,293.66],[164.81,246.94,329.63],[130.81,174.61,261.63]];for(let i=0;i<n;i++){const t=i/sr,slot=Math.min(3,Math.floor(t/6)),u=t-slot*6,e=Math.sin(Math.PI*u/6)**2;let v=0;for(let j=0;j<3;j++){const f=tones[slot][j];v+=Math.sin(2*Math.PI*f*t+j*.4)*(.06+.012*Math.sin(2*Math.PI*.16*t+j))}a[i]=e*v}}const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();source.buffer=musicBuffer;source.loop=true;gain.gain.value=.15;source.connect(gain);gain.connect(audioCtx.destination);activeMusic=source;source.onended=()=>{if(activeMusic===source)activeMusic=null;try{source.disconnect();gain.disconnect()}catch(_){}};source.start()}catch(_){cancelMusic()}}
 $('reverseReference').addEventListener('change',e=>{if(xrActive){e.target.checked=reverseReference;return}setReverseReference(e.target.checked)});$('sound').addEventListener('change',e=>{void setSound(e.target.checked)});$('music').addEventListener('change',e=>{void setMusic(e.target.checked)});
-$('pause').addEventListener('click',()=>togglePause());$('muteAll').addEventListener('click',muteAll);
+$('pause').addEventListener('click',e=>{togglePause();if(running&&!paused)focusBoardForKeyboard(e)});$('muteAll').addEventListener('click',muteAll);
 $('saveHistory').addEventListener('change',e=>{saveHistory=Boolean(e.target.checked);if(!saveHistory){history=[...localRows,...history].slice(-50);localRows=[]}persistHistory();renderHistory()});
 $('clearHistory').addEventListener('click',()=>{history=[];localRows=[];visitBests.clear();persistHistory();renderHistory()});
 $('motion').addEventListener('change',()=>{advanceVisual();draw()});reduced?.addEventListener?.('change',()=>{advanceVisual();draw()});
@@ -195,7 +195,11 @@ function tileRect(i){const gap=12,w=(BOX.w-gap*2)/3,h=(BOX.h-gap*2)/3;return{x:B
 function hit(x,y){for(let i=0;i<9;i++){let r=tileRect(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return i}return -1}
 function nextFocus(i,key){if(key==='ArrowRight')return(i+1)%9;if(key==='ArrowLeft')return(i+8)%9;if(key==='ArrowDown')return(i+3)%9;if(key==='ArrowUp')return(i+6)%9;return i}
 function report(msg){feedback=msg;$('status').textContent=msg;const a=$('accessible');a.textContent=stageSummary?msg+' Five matches, '+Math.round(500/stageSummary.attempts)+' percent accuracy, '+pointsFor(stageSummary.attempts)+' points. '+(stageSummary.time===null?'Untimed.':'Play time '+timeLabel(stageSummary.time)+'.'):(mode==='neutral'&&!xrActive&&running&&challenge&&!paused)?msg+' Target '+challenge.target.shape+', '+challenge.target.stripes+' stripes. Selected tile '+(focus+1)+': '+challenge.tiles[focus].shape+', '+challenge.tiles[focus].stripes+' stripes.':msg;draw()}
-function start(){if(xrActive||session||xrPending!==null){report('Wait for VR setup or choose Stop first.');return;}if(mode!=='neutral'&&!$('confirm').checked){report('Check both lenses first, or choose neutral practice.');return}running=true;resetRun();beginClock();void enableAudio().then(ok=>{if(ok)playEffect('click')});report('Find both matching clues.');scheduleDraw()}
+function focusBoardForKeyboard(e){
+ // Keyboard and assistive button activations have no pointer or click count.
+ if(e?.detail===0&&!e.pointerType&&!xrActive&&!session&&xrPending===null)cv.focus();
+}
+function start(e){if(xrActive||session||xrPending!==null){report('Wait for VR setup or choose Stop first.');return;}if(mode!=='neutral'&&!$('confirm').checked){report('Check both lenses first, or choose neutral practice.');return}running=true;resetRun();beginClock();void enableAudio().then(ok=>{if(ok)playEffect('click')});report('Find both matching clues.');scheduleDraw();focusBoardForKeyboard(e)}
 const endedSessions=new WeakSet(),endRequests=new WeakMap();
 function xrRequestEnd(s){if(endedSessions.has(s))return Promise.resolve();const previous=endRequests.get(s);if(previous)return previous;const p=Promise.resolve().then(()=>s.end()).then(()=>{xrEnd(s)},()=>{endRequests.delete(s);if(session===s)report('Stopped. VR exit not confirmed; choose Stop again or leave VR from the headset.')});endRequests.set(s,p);return p}
 function stop(){++xrEpoch;invalidateXR();running=false;challenge=null;garden=0;round=0;pointer=null;clearRun();report('Stopped. Start again whenever you like.');if(session)xrRequestEnd(session)}
@@ -243,7 +247,7 @@ $('start').addEventListener('click',start);$('end').addEventListener('click',sto
 function updateCalibration(){settings={red:Number($('red').value),other:Number($('other').value),lens:$('lens').value};$('redValue').textContent=settings.red+'%';$('otherValue').textContent=settings.other+'%';const colors=colorsFor(mode,settings);$('redSample').style.background=colors.left;$('otherSample').style.background=colors.right;draw()}
 for(const id of ['red','other','lens'])$(id).addEventListener('input',()=>{if(mode!=='neutral'){running=false;challenge=null;garden=0;clearRun();$('confirm').checked=false;report('Display changed. Check lenses again before starting.')}updateCalibration()});
 function boardAction(x,y){if(y>=551&&y<=579&&x>=806&&x<=906){stop();return}if(xrBackdropAction(x,y))return;if(y>=551&&y<=579&&x>=690&&x<=790){togglePause();return}choose(hit(x,y))}
-cv.addEventListener('pointerup',e=>{if(xrActive||session||xrPending!==null)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;boardAction(x,y);cv.focus()});
+cv.addEventListener('pointerup',e=>{if(xrActive||session||xrPending!==null)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;boardAction(x,y);if(e.pointerType!=='touch')cv.focus({preventScroll:true})});
 cv.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();stop();return}if(!running||xrActive||session||xrPending!==null)return;if(e.key==='p'||e.key==='P'){e.preventDefault();togglePause();return}if(paused||stageSummary)return;if(e.key.startsWith('Arrow')){e.preventDefault();focus=nextFocus(focus,e.key);report(feedback)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(focus)}});
 // XR enters ONLY for exact binocular stereo views. A missing/duplicate/none eye never receives game content.
 function validViews(views){return Array.isArray(views)&&views.length===2&&views.every(v=>v&&(v.eye==='left'||v.eye==='right'))&&views[0].eye!==views[1].eye}
@@ -363,12 +367,26 @@ function invalidateXR(){latestValidViews=false;latestPresentedChallenge=null;lat
 function frame(_,f){if(!session||f.session!==session)return;latestValidViews=false;latestPresentedChallenge=null;latestPresentedPlayable=false;try{session.requestAnimationFrame(frame);clearStereo();if(gl.isContextLost()||gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){invalidateXR();return}if(!xrActive||!running||!reference||session.visibilityState!=='visible'){invalidateXR();return}const pose=f.getViewerPose(reference);if(!pose||!validViews([...pose.views])){invalidateXR();return}const vps=[...pose.views].map(v=>layer.getViewport(v));if(!validViewports(vps,layer.framebufferWidth,layer.framebufferHeight)){invalidateXR();return}if(xrBlend&&!alphaBlendSafe(session,gl)){invalidateXR();return}if(!boardPose){boardPose=anchor(pose.transform);setBoardVertices(boardPose)}if(xrBlend&&backdrop==='passthrough'){releasePhotoTexture();clearStereo(true)}else if(syncPhotoTexture()&&backdropProgram&&[...pose.views].every(validPanoramaView)){for(const [i,v] of [...pose.views].entries())drawBackdrop(v,vps[i])}pointer=null;for(const i of session.inputSources){const p=f.getPose(i.targetRaySpace,reference);if(p){const h=rayHit(p.transform.matrix,boardPose);if(h){pointer=h;let idx=hit(h.x,h.y);if(idx>=0&&!backdropMenuOpen)focus=idx;break}}}draw();gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(aPosition);gl.enableVertexAttribArray(aUV);gl.vertexAttribPointer(aPosition,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(aUV,2,gl.FLOAT,false,20,12);for(const [index,v] of [...pose.views].entries()){const vp=vps[index];gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,textures[v.eye]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,eyeCanvas[v.eye]);gl.uniform1i(uTex,0);gl.uniformMatrix4fv(uMVP,false,multiply(v.projectionMatrix,v.transform.inverse.matrix));gl.drawArrays(gl.TRIANGLES,0,6)}if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){clearStereo();invalidateXR();return}latestValidViews=true;latestPresentedChallenge=challenge;latestPresentedPlayable=!paused&&!stageSummary&&!backdropMenuOpen;if(!backdropMenuOpen){beginClock();advanceVisual()}startMusic()}catch(e){invalidateXR();try{clearStereo()}catch(_){} }}
 function xrEnd(s){endedSessions.add(s);if(session!==s)return;releasePhotoTexture();++xrEpoch;session=null;xrActive=false;xrBlend=false;backdropMenuOpen=false;backdropMenuHint='';reference=null;boardPose=null;invalidateXR();running=false;challenge=null;garden=0;clearRun();$('mode').disabled=false;$('start').disabled=false;syncBackdropControls();report('VR stopped. Choose a display and Start when ready.');}
 async function enterXR(){if(session||xrPending!==null)return;const wantAR=backdrop==='passthrough';
- if(!xrReady()||(!wantAR&&vrSupported===false)||(wantAR&&arSupported!==true)){explainXR(availabilityText());return}
+ if(!canRequestXR()){explainXR(availabilityText());return}
  const epoch=++xrEpoch;xrPending=epoch;backdropMenuOpen=false;backdropMenuHint='';syncBackdropControls();explainXR(wantAR?'Requesting headset AR passthrough…':'Requesting headset VR…');let s=null,failureText=null;const current=()=>epoch===xrEpoch&&xrPending===epoch&&(session===null||session===s);const endOwned=async()=>{if(s)await xrRequestEnd(s)};try{xrBlend=false;setupGL(wantAR);if(!wantAR){try{setupBackdropGL()}catch(_){backdropProgram=null;backdropBuffer=null;photoState='failed';publishPhotoState()}}const localGL=gl;s=await navigator.xr.requestSession(wantAR?'immersive-ar':'immersive-vr',{requiredFeatures:['local']});if(!current()){if(!session){session=s;s.addEventListener('end',()=>xrEnd(s),{once:true})}await endOwned();return}session=s;s.addEventListener('end',()=>xrEnd(s),{once:true});s.addEventListener('visibilitychange',()=>{if(session===s&&s.visibilityState!=='visible'&&running){invalidateXR();togglePause(true)}});await localGL.makeXRCompatible();if(!current()||session!==s){await endOwned();return}if(wantAR&&!alphaBlendSafe(s,localGL))throw Error('Transparent AR unavailable');const localLayer=wantAR?new XRWebGLLayer(s,localGL,{alpha:true}):new XRWebGLLayer(s,localGL);s.updateRenderState({baseLayer:localLayer});const localRef=await s.requestReferenceSpace('local');if(!current()||session!==s){await endOwned();return}layer=localLayer;reference=localRef;xrBlend=wantAR;localRef.addEventListener('reset',()=>{if(session!==s||reference!==localRef)return;boardPose=null;invalidateXR()});xrActive=true;mode='neutral';$('mode').value='neutral';$('gardenBoard').setAttribute('data-display',mode);publishPhotoState();$('calibration').hidden=true;$('mode').disabled=true;$('start').disabled=true;running=true;resetRun();feedback='Find both matching clues. Use an input ray and select.';s.addEventListener('select',e=>{if(session!==s||reference!==localRef||!xrActive||!latestValidViews||!boardPose||!running||s.visibilityState!=='visible')return;try{const v=e.frame.getViewerPose(localRef);if(!v||!validViews([...v.views])){invalidateXR();return}const vps=[...v.views].map(view=>localLayer.getViewport(view));if(!validViewports(vps,localLayer.framebufferWidth,localLayer.framebufferHeight)){invalidateXR();return}let p=e.frame.getPose(e.inputSource.targetRaySpace,localRef);if(!p)return;const h=rayHit(p.transform.matrix,boardPose);if(h){if(hit(h.x,h.y)>=0&&(!latestPresentedPlayable||latestPresentedChallenge!==challenge))return;boardAction(h.x,h.y)}}catch(e){invalidateXR()}});s.requestAnimationFrame(frame);if(wantAR)$('backdropStatus').textContent='Transparent AR session accepted. The game board stays opaque. Physical passthrough remains headset-dependent.';explainXR(wantAR?'Headset AR session active.':'Headset VR session active.');report('VR active. Stay seated; choose at your pace.')}catch(e){const owned=current();if(s){await endOwned()}if(owned&&xrPending===epoch&&(!session||session===s)){failureText=xrErrorText(e,wantAR);report(wantAR?'Passthrough could not be confirmed. Black fallback; choose Start or retry VR.':'Immersive stereo unavailable. Use neutral practice.');if(wantAR){backdrop='black';$('backdrop').value='black';$('gardenBoard').setAttribute('data-backdrop','black');$('backdropStatus').textContent='Passthrough unavailable. Using black background.'}}}finally{if(xrPending===epoch)xrPending=null;syncBackdropControls();if(failureText)explainXR(failureText)}}
 $('xr').addEventListener('click',enterXR);
+async function checkXRSupport(type){
+ let supported=null;
+ try{
+  const result=await navigator.xr.isSessionSupported(type);
+  if(typeof result==='boolean')supported=result;
+ }catch(_){/* An inconclusive probe must not block a direct VR request. */}
+ if(type==='immersive-vr'){checkingVR=false;vrSupported=supported}
+ else{
+  checkingAR=false;arSupported=supported;
+  if(supported===false&&backdrop==='passthrough'&&!session&&xrPending===null){chooseBackdrop('passthrough');return}
+ }
+ syncBackdropControls();
+}
 if(xrReady()&&typeof navigator.xr.isSessionSupported==='function'){
- Promise.resolve().then(()=>navigator.xr.isSessionSupported('immersive-vr')).then(s=>{vrSupported=s===true;syncBackdropControls()}).catch(()=>{vrSupported=null;syncBackdropControls()});
- Promise.resolve().then(()=>navigator.xr.isSessionSupported('immersive-ar')).then(s=>{arSupported=s===true;if(!arSupported&&backdrop==='passthrough'&&!session&&xrPending===null)chooseBackdrop('passthrough');else syncBackdropControls()}).catch(()=>{arSupported=null;syncBackdropControls()});
+ checkingVR=checkingAR=true;
+ void checkXRSupport('immersive-vr');
+ void checkXRSupport('immersive-ar');
 }
 chooseBackdrop('black');
 loadHistory();try{const remembered=storage()?.getItem('garden-reverse-eyes-v1');if(remembered==='0'||remembered==='1')reverseReference=remembered==='1'}catch(_){}$('reverseReference').checked=reverseReference;updateCalibration();draw();
